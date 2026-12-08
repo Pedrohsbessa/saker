@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import kestrelMark from "./assets/kestrel-mark.png";
 import { CommandPalette, type CommandItem } from "./components/CommandPalette";
 import { EnvironmentModal } from "./components/EnvironmentModal";
 import { GrpcStudio } from "./components/GrpcStudio";
@@ -874,12 +875,15 @@ export function App() {
       {/* Top Studio Header */}
       <header className="flex h-11 items-center justify-between gap-3 border-b border-border-subtle bg-surface-1 px-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
+          <img
+            src={kestrelMark}
+            alt=""
             aria-hidden="true"
-            className="flex h-6 w-6 items-center justify-center rounded-[5px] bg-accent text-accent-fg font-display text-xs font-bold"
-          >
-            K
-          </div>
+            width={28}
+            height={28}
+            draggable={false}
+            className="h-7 w-7 shrink-0 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+          />
           <h1 className="font-display text-sm font-bold tracking-tight">KESTREL</h1>
           <span className="hidden sm:inline rounded-[4px] border border-border-subtle bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
             LOCAL-FIRST · RUST
