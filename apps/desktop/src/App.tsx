@@ -25,7 +25,7 @@ import { RequestStudio } from "./components/RequestStudio";
 import { RunnerAndLoadPanel } from "./components/RunnerAndLoadPanel";
 import { TabBar } from "./components/TabBar";
 import { ImportModal, VaultModal } from "./components/VaultAndImportModals";
-import { Button, Input, MethodBadge } from "./components/ui/primitives";
+import { Button, MethodBadge } from "./components/ui/primitives";
 import { cn } from "./lib/cn";
 import { createStarterWorkspace, isTauriRuntime, kestrelIpc } from "./lib/ipc";
 import {
@@ -48,7 +48,6 @@ export function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [mode, setMode] = useState<WorkbenchMode>("http");
   const [workspace, setWorkspace] = useState<Workspace>(() => createStarterWorkspace());
-  const [workspacePathInput, setWorkspacePathInput] = useState("./examples/demo-workspace");
 
   const [tabsState, dispatchTabs] = useReducer(tabsReducer, undefined, () => {
     const starter = createStarterWorkspace();
@@ -84,8 +83,27 @@ export function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    void kestrelIpc.vaultStatus().then(setVaultStatus).catch(() => {});
-    void kestrelIpc.historyList(40).then(setHistory).catch(() => {});
+    if (isTauriRuntime()) {
+      void kestrelIpc
+        .workspaceOpenDefault()
+        .then(async (ws) => {
+          setWorkspace(ws);
+          const firstCol = ws.collections[0];
+          if (firstCol?.requests[0]) {
+            dispatchTabs({
+              type: "RESET_TO_REQUEST",
+              collectionSlug: firstCol.slug,
+              request: firstCol.requests[0],
+            });
+          }
+          setVaultStatus(await kestrelIpc.vaultStatus());
+          setHistory(await kestrelIpc.historyList(40));
+        })
+        .catch(() => {});
+    } else {
+      void kestrelIpc.vaultStatus().then(setVaultStatus).catch(() => {});
+      void kestrelIpc.historyList(40).then(setHistory).catch(() => {});
+    }
   }, []);
 
   const handleSaveRequest = useCallback(async () => {
@@ -136,9 +154,16 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeTab, handleSaveRequest, workspace.collections]);
 
-  const openWorkspace = async () => {
+  const openWorkspaceFromFinder = useCallback(async () => {
     try {
-      const ws = await kestrelIpc.workspaceOpen(workspacePathInput);
+      const selectedPath = await kestrelIpc.pickDirectory("Open Kestrel Workspace Folder");
+      if (!selectedPath) {
+        if (!isTauriRuntime()) {
+          showToast("Native folder picker is available in the Kestrel Desktop app");
+        }
+        return;
+      }
+      const ws = await kestrelIpc.workspaceOpen(selectedPath);
       setWorkspace(ws);
       const firstCol = ws.collections[0];
       if (firstCol?.requests[0]) {
@@ -152,9 +177,13 @@ export function App() {
       setHistory(await kestrelIpc.historyList(40));
       showToast(`Opened workspace '${ws.manifest.name}'`);
     } catch (e) {
-      showToast(`Failed opening workspace: ${String(e)}`);
+      const msg =
+        typeof e === "object" && e && "message" in e
+          ? String((e as { message: unknown }).message)
+          : String(e);
+      showToast(`Failed opening workspace: ${msg}`);
     }
-  };
+  }, [showToast]);
 
   const handleOpenRequestInTab = useCallback((collectionSlug: string, request: SavedRequest) => {
     dispatchTabs({ type: "OPEN_REQUEST", collectionSlug, request });
@@ -283,6 +312,13 @@ export function App() {
         onSelect: () => void handleSaveRequest(),
       },
       {
+        id: "act-open-workspace",
+        label: "Open Workspace Folder (Finder / Explorer)",
+        category: "Action",
+        keywords: "open folder workspace finder directory git",
+        onSelect: () => void openWorkspaceFromFinder(),
+      },
+      {
         id: "act-vault",
         label: "Open Local Encrypted Secrets Vault",
         category: "Security",
@@ -312,6 +348,7 @@ export function App() {
     handleOpenRequestInTab,
     handleCreateTab,
     handleSaveRequest,
+    openWorkspaceFromFinder,
     activeTab,
     showToast,
   ]);
@@ -355,21 +392,16 @@ export function App() {
             </kbd>
           </button>
 
-          <div className="hidden xl:flex items-center gap-1">
-            <Input
-              value={workspacePathInput}
-              onChange={(e) => setWorkspacePathInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void openWorkspace();
-              }}
-              aria-label="Workspace path"
-              className="h-7 w-52 font-mono text-[11px]"
-            />
-            <Button size="xs" variant="secondary" onClick={() => void openWorkspace()}>
-              <FolderGit2 className="h-3.5 w-3.5" />
-              Open
-            </Button>
-          </div>
+          <Button
+            size="xs"
+            variant="secondary"
+            onClick={() => void openWorkspaceFromFinder()}
+            title={`Active workspace: ${workspace.root_path} — Click to choose another folder`}
+          >
+            <FolderGit2 className="h-3.5 w-3.5 text-accent" />
+            <span className="max-w-[140px] truncate">{workspace.manifest.name}</span>
+            <span className="text-fg-muted">· Open</span>
+          </Button>
 
           <select
             value={workspace.manifest.active_environment ?? ""}

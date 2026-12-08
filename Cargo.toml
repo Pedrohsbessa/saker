@@ -90,3 +90,4 @@ comfy-table = "7.1"
 # Desktop (Tauri v2)
 tauri = { version = "2.2", features = [] }
 tauri-build = { version = "2.2", features = [] }
+tauri-plugin-dialog = "2.2"

@@ -1,8 +1,8 @@
 use chrono::Utc;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, State};
+use std::path::{Path, PathBuf};
+use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
 use crate::state::{ActiveWorkspaceState, AppState};
@@ -77,9 +77,66 @@ pub struct ImportPayloadArgs {
     pub target_collection: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ImportFileArgs {
+    pub format: String,
+    pub file_path: String,
+    pub target_collection: Option<String>,
+}
+
 #[tauri::command]
 pub async fn workspace_open(root_path: String, state: State<'_, AppState>) -> IpcResult<Workspace> {
-    let active = ActiveWorkspaceState::open(PathBuf::from(root_path));
+    let path = PathBuf::from(root_path.trim());
+    if !path.is_dir() {
+        return Err(err_payload(KestrelError::NotFound(format!(
+            "Workspace folder does not exist: {}",
+            path.display()
+        ))));
+    }
+
+    // If the chosen folder does not have a kestrel.toml yet, initialize it smoothly
+    if !path.join("kestrel.toml").exists() {
+        let folder_name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("Kestrel Workspace");
+        FsWorkspaceRepository::init_workspace(&path, folder_name).map_err(err_payload)?;
+    }
+
+    let active = ActiveWorkspaceState::open(path);
+    let ws = active.repo.load_workspace().await.map_err(err_payload)?;
+    *state.workspace.lock().await = Some(active);
+    Ok(ws)
+}
+
+#[tauri::command]
+pub async fn workspace_open_default(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let base_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| err_payload(KestrelError::Storage(format!("resolve app data dir: {e}"))))?;
+    let default_ws = base_dir.join("default-workspace");
+
+    if !default_ws.join("kestrel.toml").exists() {
+        FsWorkspaceRepository::init_workspace(&default_ws, "My Kestrel Workspace")
+            .map_err(err_payload)?;
+        let repo = FsWorkspaceRepository::new(&default_ws);
+        let starter_req = SavedRequest::new_http(
+            "Sample GET Request",
+            HttpRequestSpec {
+                method: kestrel_core::domain::HttpMethod::Get,
+                url: "https://httpbin.org/get".into(),
+                ..Default::default()
+            },
+        );
+        let _ = repo.save_request("getting-started", &starter_req).await;
+    }
+
+    let active = ActiveWorkspaceState::open(default_ws);
     let ws = active.repo.load_workspace().await.map_err(err_payload)?;
     *state.workspace.lock().await = Some(active);
     Ok(ws)
@@ -637,6 +694,38 @@ pub async fn import_payload(
     }
 
     active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn import_file(
+    args: ImportFileArgs,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let path = Path::new(&args.file_path);
+    if !path.is_file() {
+        return Err(err_payload(KestrelError::NotFound(format!(
+            "Import file not found: {}",
+            path.display()
+        ))));
+    }
+    let meta = std::fs::metadata(path)
+        .map_err(|e| err_payload(KestrelError::Storage(format!("stat import file: {e}"))))?;
+    if meta.len() > 10 * 1024 * 1024 {
+        return Err(err_payload(KestrelError::Validation(
+            "Import file exceeds 10 MB safety limit".into(),
+        )));
+    }
+    let raw_content = std::fs::read_to_string(path)
+        .map_err(|e| err_payload(KestrelError::Storage(format!("read import file: {e}"))))?;
+    import_payload(
+        ImportPayloadArgs {
+            format: args.format,
+            raw_content,
+            target_collection: args.target_collection,
+        },
+        state,
+    )
+    .await
 }
 
 #[tauri::command]

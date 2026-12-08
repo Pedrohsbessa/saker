@@ -1,4 +1,4 @@
-import { Cpu, FileCode2, Play, Plug, Radar, Send, Square, Unplug } from "lucide-react";
+import { Cpu, FileCode2, FolderOpen, Play, Plug, Radar, Send, Square, Unplug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "../lib/cn";
 import { kestrelIpc } from "../lib/ipc";
@@ -58,6 +58,24 @@ export function GrpcStudio() {
         schemaSource === "reflection"
           ? await kestrelIpc.grpcReflect(endpoint, [])
           : await kestrelIpc.grpcInspectProto(protoFile, []);
+      populateServices(svcs);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const browseProtoFile = async () => {
+    setError(null);
+    const chosen = await kestrelIpc.pickFile("Select Protobuf (.proto) File", [
+      { name: "Protobuf Schema", extensions: ["proto"] },
+    ]);
+    if (!chosen) return;
+    setProtoFile(chosen);
+    setLoading(true);
+    try {
+      const svcs = await kestrelIpc.grpcInspectProto(chosen, []);
       populateServices(svcs);
     } catch (e) {
       setError(String(e));
@@ -190,13 +208,19 @@ export function GrpcStudio() {
               aria-label="gRPC endpoint"
             />
           ) : (
-            <Input
-              value={protoFile}
-              onChange={(e) => setProtoFile(e.target.value)}
-              placeholder="/path/to/service.proto"
-              className="font-mono"
-              aria-label="Local .proto file path"
-            />
+            <div className="flex gap-2">
+              <Input
+                value={protoFile}
+                onChange={(e) => setProtoFile(e.target.value)}
+                placeholder="/path/to/service.proto"
+                className="font-mono flex-1"
+                aria-label="Local .proto file path"
+              />
+              <Button variant="secondary" size="md" onClick={() => void browseProtoFile()}>
+                <FolderOpen className="h-3.5 w-3.5" />
+                Browse...
+              </Button>
+            </div>
           )}
           <Button variant="secondary" size="md" disabled={loading} onClick={() => void loadSchema()}>
             {schemaSource === "reflection" ? (

@@ -21,6 +21,7 @@
     "@codemirror/view": "^6.36.4",
     "@lezer/highlight": "^1.2.1",
     "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",

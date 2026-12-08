@@ -7,6 +7,7 @@ use tauri::{Emitter, Manager};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .setup(|app| {
             // Bridge realtime WebSocket & SSE broadcast hubs to Tauri frontend events.
@@ -40,6 +41,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::workspace_open,
+            commands::workspace_open_default,
             commands::workspace_init,
             commands::workspace_save_collection,
             commands::workspace_save_request,
@@ -70,6 +72,7 @@ pub fn run() {
             commands::mock_stop,
             commands::mock_status,
             commands::import_payload,
+            commands::import_file,
             commands::export_postman,
             commands::generate_code_snippet,
             commands::diff_responses,

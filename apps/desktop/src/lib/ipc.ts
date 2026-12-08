@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { open as openNativeDialog } from "@tauri-apps/plugin-dialog";
 import type {
   CapturedExchange,
   CodegenTarget,
@@ -175,9 +176,38 @@ export function createStarterWorkspace(): Workspace {
 }
 
 export const kestrelIpc = {
+  pickDirectory: async (title = "Select Kestrel Workspace Folder"): Promise<string | null> => {
+    if (!isTauriRuntime()) return null;
+    const selected = await openNativeDialog({
+      directory: true,
+      multiple: false,
+      title,
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+
+  pickFile: async (
+    title: string,
+    filters: { name: string; extensions: string[] }[]
+  ): Promise<string | null> => {
+    if (!isTauriRuntime()) return null;
+    const selected = await openNativeDialog({
+      directory: false,
+      multiple: false,
+      title,
+      filters,
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+
   workspaceOpen: (rootPath: string) =>
     isTauriRuntime()
       ? invoke<Workspace>("workspace_open", { rootPath })
+      : Promise.resolve(createStarterWorkspace()),
+
+  workspaceOpenDefault: () =>
+    isTauriRuntime()
+      ? invoke<Workspace>("workspace_open_default")
       : Promise.resolve(createStarterWorkspace()),
 
   workspaceInit: (rootPath: string, name: string) =>
@@ -281,6 +311,12 @@ export const kestrelIpc = {
     raw_content: string;
     target_collection?: string;
   }) => invoke<Workspace>("import_payload", { args }),
+
+  importFile: (args: {
+    format: "postman" | "postman_env" | "openapi" | "curl";
+    file_path: string;
+    target_collection?: string;
+  }) => invoke<Workspace>("import_file", { args }),
 
   exportPostman: (collectionSlug: string) =>
     invoke<string>("export_postman", { collectionSlug }),

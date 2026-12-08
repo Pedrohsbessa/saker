@@ -1,4 +1,4 @@
-import { Lock, Plus, ShieldCheck, Trash2, Unlock, Upload, X } from "lucide-react";
+import { FolderOpen, Lock, Plus, ShieldCheck, Trash2, Unlock, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { kestrelIpc } from "../lib/ipc";
 import type { VaultStatusDto, Workspace } from "../lib/types";
@@ -192,6 +192,31 @@ export function ImportModal({
     }
   };
 
+  const pickAndImportFile = async () => {
+    setErr(null);
+    try {
+      const filters =
+        format === "openapi"
+          ? [{ name: "OpenAPI (YAML / JSON)", extensions: ["yaml", "yml", "json"] }]
+          : [{ name: "JSON / Text", extensions: ["json", "txt"] }];
+      const filePath = await kestrelIpc.pickFile("Select File to Import", filters);
+      if (!filePath) return;
+      const ws = await kestrelIpc.importFile({
+        format,
+        file_path: filePath,
+        target_collection: "imported",
+      });
+      onImported(ws);
+      onClose();
+    } catch (e) {
+      const msg =
+        typeof e === "object" && e && "message" in e
+          ? String((e as { message: unknown }).message)
+          : String(e);
+      setErr(msg);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
       <div className="w-full max-w-xl rounded-[10px] border border-border-strong bg-surface-1 shadow-xl overflow-hidden">
@@ -240,13 +265,19 @@ export function ImportModal({
             className="w-full rounded-[8px] border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-fg-primary focus:outline-none focus:border-accent"
           />
           {err && <p className="font-mono text-xs text-danger">{err}</p>}
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="secondary" onClick={() => void pickAndImportFile()}>
+              <FolderOpen className="h-3.5 w-3.5" />
+              Choose File...
             </Button>
-            <Button variant="primary" disabled={!rawContent.trim()} onClick={() => void submit()}>
-              Import to Workspace
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button variant="primary" disabled={!rawContent.trim()} onClick={() => void submit()}>
+                Import Text
+              </Button>
+            </div>
           </div>
         </div>
       </div>
