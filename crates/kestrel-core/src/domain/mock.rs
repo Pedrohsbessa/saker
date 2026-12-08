@@ -12,7 +12,7 @@ pub struct MockRoute {
     pub path: String,
     #[serde(default = "default_status_200")]
     pub status: u16,
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[serde(default)]
     pub headers: IndexMap<String, String>,
     #[serde(default)]
     pub body: String,

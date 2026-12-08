@@ -175,6 +175,79 @@ export function createStarterWorkspace(): Workspace {
   };
 }
 
+export function normalizeSavedRequest(req: SavedRequest): SavedRequest {
+  return {
+    ...req,
+    tags: Array.isArray(req.tags) ? req.tags : [],
+    assertions: Array.isArray(req.assertions) ? req.assertions : [],
+    scripts: req.scripts ?? {},
+    http: req.http
+      ? {
+          ...req.http,
+          query: Array.isArray(req.http.query) ? req.http.query : [],
+          headers: Array.isArray(req.http.headers) ? req.http.headers : [],
+          auth: req.http.auth ?? { type: "none" },
+          body: req.http.body ?? { type: "none" },
+          settings: req.http.settings ?? {
+            timeout_ms: 30000,
+            follow_redirects: true,
+            max_redirects: 10,
+            verify_tls: true,
+            store_cookies: true,
+          },
+        }
+      : req.http,
+    ws: req.ws
+      ? {
+          ...req.ws,
+          headers: Array.isArray(req.ws.headers) ? req.ws.headers : [],
+          subprotocols: Array.isArray(req.ws.subprotocols) ? req.ws.subprotocols : [],
+        }
+      : req.ws,
+    sse: req.sse
+      ? {
+          ...req.sse,
+          headers: Array.isArray(req.sse.headers) ? req.sse.headers : [],
+        }
+      : req.sse,
+    grpc: req.grpc
+      ? {
+          ...req.grpc,
+          import_paths: Array.isArray(req.grpc.import_paths) ? req.grpc.import_paths : [],
+          stream_messages: Array.isArray(req.grpc.stream_messages) ? req.grpc.stream_messages : [],
+          metadata: Array.isArray(req.grpc.metadata) ? req.grpc.metadata : [],
+        }
+      : req.grpc,
+  };
+}
+
+export function normalizeWorkspace(ws: Workspace): Workspace {
+  return {
+    ...ws,
+    manifest: {
+      ...ws.manifest,
+      globals: Array.isArray(ws.manifest?.globals) ? ws.manifest.globals : [],
+    },
+    collections: Array.isArray(ws.collections)
+      ? ws.collections.map((col) => ({
+          ...col,
+          auth: col.auth ?? { type: "none" },
+          scripts: col.scripts ?? {},
+          variables: Array.isArray(col.variables) ? col.variables : [],
+          requests: Array.isArray(col.requests)
+            ? col.requests.map(normalizeSavedRequest)
+            : [],
+        }))
+      : [],
+    environments: Array.isArray(ws.environments)
+      ? ws.environments.map((env) => ({
+          ...env,
+          variables: Array.isArray(env.variables) ? env.variables : [],
+        }))
+      : [],
+  };
+}
+
 export const kestrelIpc = {
   pickDirectory: async (title = "Select Kestrel Workspace Folder"): Promise<string | null> => {
     if (!isTauriRuntime()) return null;
@@ -201,34 +274,39 @@ export const kestrelIpc = {
   },
 
   workspaceOpen: (rootPath: string) =>
-    isTauriRuntime()
+    (isTauriRuntime()
       ? invoke<Workspace>("workspace_open", { rootPath })
-      : Promise.resolve(createStarterWorkspace()),
+      : Promise.resolve(createStarterWorkspace())
+    ).then(normalizeWorkspace),
 
   workspaceOpenDefault: () =>
-    isTauriRuntime()
+    (isTauriRuntime()
       ? invoke<Workspace>("workspace_open_default")
-      : Promise.resolve(createStarterWorkspace()),
+      : Promise.resolve(createStarterWorkspace())
+    ).then(normalizeWorkspace),
 
   workspaceInit: (rootPath: string, name: string) =>
-    isTauriRuntime()
+    (isTauriRuntime()
       ? invoke<Workspace>("workspace_init", { rootPath, name })
-      : Promise.resolve({ ...createStarterWorkspace(), root_path: rootPath }),
+      : Promise.resolve({ ...createStarterWorkspace(), root_path: rootPath })
+    ).then(normalizeWorkspace),
 
   saveCollection: (collection: Collection) =>
-    invoke<Workspace>("workspace_save_collection", { collection }),
+    invoke<Workspace>("workspace_save_collection", { collection }).then(normalizeWorkspace),
 
   saveRequest: (collectionSlug: string, request: SavedRequest) =>
-    invoke<Workspace>("workspace_save_request", { collectionSlug, request }),
+    invoke<Workspace>("workspace_save_request", { collectionSlug, request }).then(normalizeWorkspace),
 
   deleteRequest: (collectionSlug: string, requestId: string) =>
-    invoke<Workspace>("workspace_delete_request", { collectionSlug, requestId }),
+    invoke<Workspace>("workspace_delete_request", { collectionSlug, requestId }).then(
+      normalizeWorkspace
+    ),
 
   saveEnvironment: (environment: Environment) =>
-    invoke<Workspace>("workspace_save_environment", { environment }),
+    invoke<Workspace>("workspace_save_environment", { environment }).then(normalizeWorkspace),
 
   setActiveEnv: (envName: string | null) =>
-    invoke<Workspace>("workspace_set_active_env", { envName }),
+    invoke<Workspace>("workspace_set_active_env", { envName }).then(normalizeWorkspace),
 
   vaultStatus: () =>
     isTauriRuntime()
@@ -310,13 +388,13 @@ export const kestrelIpc = {
     format: "postman" | "postman_env" | "openapi" | "curl";
     raw_content: string;
     target_collection?: string;
-  }) => invoke<Workspace>("import_payload", { args }),
+  }) => invoke<Workspace>("import_payload", { args }).then(normalizeWorkspace),
 
   importFile: (args: {
     format: "postman" | "postman_env" | "openapi" | "curl";
     file_path: string;
     target_collection?: string;
-  }) => invoke<Workspace>("import_file", { args }),
+  }) => invoke<Workspace>("import_file", { args }).then(normalizeWorkspace),
 
   exportPostman: (collectionSlug: string) =>
     invoke<string>("export_postman", { collectionSlug }),
@@ -393,7 +471,7 @@ export const kestrelIpc = {
   proxyClearCaptures: () => invoke<void>("proxy_clear_captures"),
 
   proxySaveCapture: (capture: CapturedExchange, collectionSlug: string) =>
-    invoke<Workspace>("proxy_save_capture", { capture, collectionSlug }),
+    invoke<Workspace>("proxy_save_capture", { capture, collectionSlug }).then(normalizeWorkspace),
 
   onProxyCapture: (cb: (ev: CapturedExchange) => void): Promise<UnlistenFn> =>
     isTauriRuntime()

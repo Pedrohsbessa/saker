@@ -42,7 +42,7 @@ pub struct Environment {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub variables: Vec<Variable>,
 }
 

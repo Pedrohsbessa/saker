@@ -250,9 +250,9 @@ pub struct HttpRequestSpec {
     #[serde(default)]
     pub method: HttpMethod,
     pub url: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub query: Vec<KeyValue>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub headers: Vec<KeyValue>,
     #[serde(default)]
     pub auth: AuthConfig,

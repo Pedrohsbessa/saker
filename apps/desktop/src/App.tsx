@@ -27,7 +27,12 @@ import { TabBar } from "./components/TabBar";
 import { ImportModal, VaultModal } from "./components/VaultAndImportModals";
 import { Button, MethodBadge } from "./components/ui/primitives";
 import { cn } from "./lib/cn";
-import { createStarterWorkspace, isTauriRuntime, kestrelIpc } from "./lib/ipc";
+import {
+  createStarterWorkspace,
+  isTauriRuntime,
+  kestrelIpc,
+  normalizeWorkspace,
+} from "./lib/ipc";
 import {
   createBlankRequest,
   createInitialTabsState,
@@ -86,7 +91,8 @@ export function App() {
     if (isTauriRuntime()) {
       void kestrelIpc
         .workspaceOpenDefault()
-        .then(async (ws) => {
+        .then(async (rawWs) => {
+          const ws = normalizeWorkspace(rawWs);
           setWorkspace(ws);
           const firstCol = ws.collections[0];
           if (firstCol?.requests[0]) {
@@ -163,7 +169,7 @@ export function App() {
         }
         return;
       }
-      const ws = await kestrelIpc.workspaceOpen(selectedPath);
+      const ws = normalizeWorkspace(await kestrelIpc.workspaceOpen(selectedPath));
       setWorkspace(ws);
       const firstCol = ws.collections[0];
       if (firstCol?.requests[0]) {
@@ -215,13 +221,13 @@ export function App() {
     const items: CommandItem[] = [];
 
     for (const col of workspace.collections) {
-      for (const req of col.requests) {
+      for (const req of col.requests ?? []) {
         items.push({
           id: `req-${col.slug}-${req.id}`,
           label: req.name,
           category: "Request",
           hint: `${req.http?.method ?? req.protocol.toUpperCase()} · ${col.name}`,
-          keywords: `${req.http?.url ?? ""} ${col.slug} ${req.tags.join(" ")}`,
+          keywords: `${req.http?.url ?? ""} ${col.slug} ${(req.tags ?? []).join(" ")}`,
           onSelect: () => handleOpenRequestInTab(col.slug, req),
         });
       }
@@ -232,7 +238,7 @@ export function App() {
         id: `env-${env.name}`,
         label: `Switch Environment: ${env.name}`,
         category: "Env",
-        hint: `${env.variables.length} vars`,
+        hint: `${(env.variables ?? []).length} vars`,
         keywords: `environment ${env.name}`,
         onSelect: () => {
           setWorkspace((prev) => ({

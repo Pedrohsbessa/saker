@@ -6,9 +6,9 @@ use super::request::KeyValue;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct WsRequestSpec {
     pub url: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub headers: Vec<KeyValue>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub subprotocols: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial_message: Option<String>,
@@ -34,7 +34,7 @@ pub struct WsEvent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct SseRequestSpec {
     pub url: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub headers: Vec<KeyValue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_event_id: Option<String>,
@@ -64,16 +64,16 @@ pub struct GrpcRequestSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proto_file: Option<String>,
     /// Additional `.proto` import search directories.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub import_paths: Vec<String>,
     /// JSON representation of the protobuf request message (or initial message).
     #[serde(default = "default_empty_json")]
     pub payload_json: String,
     /// Optional multiple JSON payloads for client-streaming or bidirectional-streaming calls.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub stream_messages: Vec<String>,
     /// gRPC request metadata (HTTP/2 headers).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub metadata: Vec<KeyValue>,
     #[serde(default = "default_grpc_timeout")]
     pub timeout_ms: u64,

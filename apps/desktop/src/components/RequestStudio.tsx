@@ -71,14 +71,14 @@ export function RequestStudio({
   const [diffReport, setDiffReport] = useState<DiffReport | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const http: HttpRequestSpec = request.http ?? {
-    method: "GET",
-    url: "",
-    query: [],
-    headers: [],
-    auth: { type: "none" },
-    body: { type: "none" },
-    settings: {
+  const http: HttpRequestSpec = {
+    method: request.http?.method ?? "GET",
+    url: request.http?.url ?? "",
+    query: request.http?.query ?? [],
+    headers: request.http?.headers ?? [],
+    auth: request.http?.auth ?? { type: "none" },
+    body: request.http?.body ?? { type: "none" },
+    settings: request.http?.settings ?? {
       timeout_ms: 30000,
       follow_redirects: true,
       max_redirects: 10,
@@ -86,6 +86,7 @@ export function RequestStudio({
       store_cookies: true,
     },
   };
+  const assertions = request.assertions ?? [];
 
   const updateHttp = (patch: Partial<HttpRequestSpec>) => {
     onChangeRequest({ ...request, http: { ...http, ...patch } });
@@ -219,7 +220,7 @@ export function RequestStudio({
             </Tabs.Trigger>
             <Tabs.Trigger value="auth">Auth</Tabs.Trigger>
             <Tabs.Trigger value="body">Body</Tabs.Trigger>
-            <Tabs.Trigger value="assertions" badge={request.assertions.filter((a) => a.enabled).length}>
+            <Tabs.Trigger value="assertions" badge={assertions.filter((a) => a.enabled).length}>
               Assertions
             </Tabs.Trigger>
             <Tabs.Trigger value="scripts">Scripts (pm.*)</Tabs.Trigger>
@@ -261,8 +262,8 @@ export function RequestStudio({
 
           <Tabs.Content value="assertions">
             <AssertionsEditor
-              assertions={request.assertions}
-              onChange={(assertions) => onChangeRequest({ ...request, assertions })}
+              assertions={assertions}
+              onChange={(nextAssertions) => onChangeRequest({ ...request, assertions: nextAssertions })}
             />
           </Tabs.Content>
 
@@ -275,11 +276,11 @@ export function RequestStudio({
                   </label>
                 </div>
                 <CodeEditor
-                  value={request.scripts.pre_request ?? ""}
+                  value={request.scripts?.pre_request ?? ""}
                   onChange={(val) =>
                     onChangeRequest({
                       ...request,
-                      scripts: { ...request.scripts, pre_request: val || null },
+                      scripts: { ...(request.scripts ?? {}), pre_request: val || null },
                     })
                   }
                   language="javascript"
@@ -299,11 +300,11 @@ export function RequestStudio({
                   </label>
                 </div>
                 <CodeEditor
-                  value={request.scripts.post_response ?? ""}
+                  value={request.scripts?.post_response ?? ""}
                   onChange={(val) =>
                     onChangeRequest({
                       ...request,
-                      scripts: { ...request.scripts, post_response: val || null },
+                      scripts: { ...(request.scripts ?? {}), post_response: val || null },
                     })
                   }
                   language="javascript"

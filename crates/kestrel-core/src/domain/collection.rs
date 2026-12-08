@@ -36,7 +36,7 @@ pub struct SavedRequest {
     pub description: Option<String>,
     #[serde(default)]
     pub protocol: ProtocolKind,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
     pub sort_order: i32,
@@ -50,7 +50,7 @@ pub struct SavedRequest {
     pub sse: Option<SseRequestSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grpc: Option<GrpcRequestSpec>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub assertions: Vec<Assertion>,
     #[serde(default)]
     pub scripts: RequestScripts,
@@ -91,12 +91,12 @@ pub struct Collection {
     pub description: Option<String>,
     #[serde(default)]
     pub auth: AuthConfig,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub variables: Vec<Variable>,
     #[serde(default)]
     pub scripts: RequestScripts,
     /// Requests loaded from files inside this collection directory.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub requests: Vec<SavedRequest>,
     /// Directory slug inside `collections/`.
     #[serde(default)]
@@ -112,7 +112,7 @@ pub struct WorkspaceManifest {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_environment: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub globals: Vec<Variable>,
 }
 

@@ -17,7 +17,7 @@ pub struct CollectionRunOptions {
     pub delay_ms: u64,
     #[serde(default)]
     pub bail_on_failure: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub data_rows: Vec<IndexMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder_filter: Option<String>,
