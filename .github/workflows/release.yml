@@ -177,18 +177,33 @@ jobs:
         working-directory: apps/desktop
         run: npm ci
 
+      - name: Configure optional Apple code signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          OPT_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          OPT_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          OPT_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          OPT_APPLE_ID: ${{ secrets.APPLE_ID }}
+          OPT_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          OPT_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$OPT_APPLE_CERTIFICATE" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$OPT_APPLE_CERTIFICATE"
+              echo "APPLE_CERTIFICATE_PASSWORD=$OPT_APPLE_CERTIFICATE_PASSWORD"
+              echo "APPLE_SIGNING_IDENTITY=$OPT_APPLE_SIGNING_IDENTITY"
+              echo "APPLE_ID=$OPT_APPLE_ID"
+              echo "APPLE_PASSWORD=$OPT_APPLE_PASSWORD"
+              echo "APPLE_TEAM_ID=$OPT_APPLE_TEAM_ID"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Build & upload Tauri v2 installers
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          # Optional signing secrets (leave unset for unsigned community releases)
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: apps/desktop
           releaseId: ${{ needs.create-release.outputs.release_id }}
