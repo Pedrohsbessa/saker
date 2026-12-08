@@ -1,0 +1,36 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { App } from "../App";
+
+describe("Kestrel Studio App Integration (Milestones 1–4)", () => {
+  it("opens multiple tabs from sidebar, switches cleanly, and navigates modes via ⌘K Command Palette", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Initial tab is Health Check
+    const tabsList = screen.getByRole("tablist", { name: "Open request tabs" });
+    expect(tabsList).toHaveTextContent("Health Check");
+
+    // Click Create Order in sidebar -> opens a 2nd tab
+    await user.click(screen.getByRole("button", { name: /Create Order/i }));
+    expect(tabsList).toHaveTextContent("Health Check");
+    expect(tabsList).toHaveTextContent("Create Order");
+
+    // Open Command Palette via button and jump to HTTP Proxy Interceptor
+    await user.click(screen.getByRole("button", { name: /Open Command Palette/i }));
+    const search = screen.getByLabelText("Command palette search");
+    await user.type(search, "proxy");
+    await user.keyboard("{Enter}");
+
+    expect(screen.getByText("HTTP Proxy Interceptor")).toBeInTheDocument();
+
+    // Jump to gRPC Reflection studio via ⌘K shortcut
+    await user.keyboard("{Control>}k{/Control}");
+    const search2 = screen.getByLabelText("Command palette search");
+    await user.type(search2, "grpc");
+    await user.keyboard("{Enter}");
+
+    expect(screen.getByText("Dynamic gRPC Studio")).toBeInTheDocument();
+  });
+});

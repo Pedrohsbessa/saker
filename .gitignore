@@ -1,0 +1,24 @@
+# Rust / Cargo
+/target
+**/*.rs.bk
+.cargo-home/
+
+# Kestrel Local Secrets & Runtime Data (NEVER commit secrets!)
+*.kestrel.vault
+.kestrel.vault
+.kestrel/history.jsonl
+.kestrel/cache/
+.env
+.env.local
+
+# Frontend / Node / Tauri
+apps/desktop/node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/gen/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

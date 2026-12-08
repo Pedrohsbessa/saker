@@ -1,0 +1,229 @@
+name: Release Installers (macOS, Windows & Linux)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Pre-Release Quality Gate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Test & build desktop frontend
+        working-directory: apps/desktop
+        run: npm ci && npm test && npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+
+      - name: Clippy & full Rust test suite
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+  build-desktop:
+    name: Desktop Installer (${{ matrix.label }})
+    needs: verify
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Apple Silicon (ARM64)
+            platform: macos-latest
+            rust_target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
+          - label: macOS Intel (x64)
+            platform: macos-latest
+            rust_target: x86_64-apple-darwin
+            args: "--target x86_64-apple-darwin"
+          - label: Linux x64 (.AppImage, .deb, .rpm)
+            platform: ubuntu-22.04
+            rust_target: ""
+            args: ""
+          - label: Windows x64 (.exe NSIS, .msi)
+            platform: windows-latest
+            rust_target: ""
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            xdg-utils
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Build & upload Tauri v2 installers
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional signing secrets (leave unset for unsigned community releases)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          releaseName: "Kestrel ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          releaseBody: |
+            ## Kestrel — Local-First, Git-Friendly API Studio in Rust
+
+            ### Desktop Installers
+            - **macOS (Apple Silicon M1–M4)**: download `*_aarch64.dmg`
+            - **macOS (Intel)**: download `*_x64.dmg`
+            - **Windows (64-bit)**: download `*_x64-setup.exe` or `*_x64_en-US.msi`
+            - **Linux (x64)**: download `*.AppImage`, `*.deb` (Ubuntu/Debian), or `*.rpm` (Fedora/RHEL)
+
+            ### Native CLI (`kestrel`)
+            - Standalone binaries for macOS (ARM64/x64), Linux (x64), and Windows (x64) are attached below with `SHA256SUMS.txt`.
+          releaseDraft: ${{ github.event_name == 'workflow_dispatch' }}
+          prerelease: false
+          args: ${{ matrix.args }}
+
+  build-cli:
+    name: CLI Binary (${{ matrix.asset }})
+    needs: build-desktop
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            asset: kestrel-cli-macos-arm64
+            archive: tar.gz
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            asset: kestrel-cli-macos-x64
+            archive: tar.gz
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            asset: kestrel-cli-linux-x64
+            archive: tar.gz
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: kestrel-cli-windows-x64
+            archive: zip
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Build release kestrel CLI
+        run: cargo build --release -p kestrel-cli --target ${{ matrix.target }}
+
+      - name: Package CLI (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p dist-cli
+          cp "target/${{ matrix.target }}/release/kestrel" dist-cli/kestrel
+          tar -czf "${{ matrix.asset }}.tar.gz" -C dist-cli kestrel
+
+      - name: Package CLI (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-cli | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/kestrel.exe" dist-cli/kestrel.exe
+          Compress-Archive -Path dist-cli/kestrel.exe -DestinationPath "${{ matrix.asset }}.zip"
+
+      - name: Upload CLI binary to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" "${{ matrix.asset }}.${{ matrix.archive }}" --clobber
+
+  publish-checksums:
+    name: Generate & Upload SHA256SUMS.txt
+    needs: [build-desktop, build-cli]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Compute SHA-256 checksums for all release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p release-assets
+          gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -D release-assets
+          rm -f release-assets/SHA256SUMS.txt
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          gh release upload "$RELEASE_TAG" release-assets/SHA256SUMS.txt --repo "${{ github.repository }}" --clobber

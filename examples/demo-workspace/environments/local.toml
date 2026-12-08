@@ -1,0 +1,16 @@
+version = 1
+name = "local"
+color = "#10B981"
+
+[[variables]]
+key = "base_url"
+value = "http://127.0.0.1:4010"
+enabled = true
+secret = false
+
+[[variables]]
+key = "api_token"
+value = ""
+enabled = true
+secret = true
+description = "Stored locally inside encrypted .kestrel.vault"

@@ -1,0 +1,92 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kestrel-core",
+    "crates/kestrel-storage",
+    "crates/kestrel-script",
+    "crates/kestrel-http",
+    "crates/kestrel-realtime",
+    "crates/kestrel-grpc",
+    "crates/kestrel-import",
+    "crates/kestrel-runner",
+    "crates/kestrel-cli",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Internal crates
+kestrel-core = { path = "crates/kestrel-core" }
+kestrel-storage = { path = "crates/kestrel-storage" }
+kestrel-script = { path = "crates/kestrel-script" }
+kestrel-http = { path = "crates/kestrel-http" }
+kestrel-realtime = { path = "crates/kestrel-realtime" }
+kestrel-grpc = { path = "crates/kestrel-grpc" }
+kestrel-import = { path = "crates/kestrel-import" }
+kestrel-runner = { path = "crates/kestrel-runner" }
+
+# Async & Runtime
+tokio = { version = "1.43", features = ["full"] }
+tokio-stream = "0.1"
+async-trait = "0.1"
+futures-util = "0.3"
+
+# Serialization & Formats
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+toml = "0.8"
+indexmap = { version = "2.7", features = ["serde"] }
+csv = "1.3"
+
+# Errors & Logging
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Utilities
+uuid = { version = "1.11", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+url = { version = "2.5", features = ["serde"] }
+regex = "1.11"
+base64 = "0.22"
+rand = "0.8"
+similar = "2.6"
+walkdir = "2.5"
+tempfile = "3.14"
+
+# Security / Vault
+aes-gcm = "0.10"
+argon2 = "0.5"
+sha2 = "0.11"
+zeroize = { version = "1.8", features = ["derive"] }
+
+# Scripting (Pure Rust ES2023)
+boa_engine = "0.21"
+
+# HTTP / Realtime / Server
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "multipart", "cookies", "gzip", "brotli", "deflate", "stream", "http2"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+axum = "0.8"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+http = "1.2"
+
+# Dynamic gRPC (Zero protoc required)
+protox = "0.7"
+prost = "0.13"
+prost-types = "0.13"
+prost-reflect = { version = "0.14", features = ["serde"] }
+tonic = { version = "0.12", features = ["tls", "tls-webpki-roots"] }
+
+# Performance / CLI
+hdrhistogram = "7.5"
+clap = { version = "4.5", features = ["derive", "env"] }
+owo-colors = "4.1"
+comfy-table = "7.1"
+
+# Desktop (Tauri v2)
+tauri = { version = "2.2", features = [] }
+tauri-build = { version = "2.2", features = [] }

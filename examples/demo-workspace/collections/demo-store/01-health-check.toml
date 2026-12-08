@@ -1,0 +1,44 @@
+version = 1
+id = "req-health-check"
+name = "Health Check"
+description = "Verifies API liveness and latency SLA using zero-code declarative assertions."
+protocol = "http"
+sort_order = 1
+
+[http]
+method = "GET"
+url = "{{base_url}}/api/health"
+
+[[http.headers]]
+key = "X-Client"
+value = "{{app_client}}"
+enabled = true
+
+[[assertions]]
+name = "HTTP 200 OK"
+target = "status"
+operator = "eq"
+expected = 200
+
+[[assertions]]
+name = "Latency under 250ms"
+target = "response_time_ms"
+operator = "lt"
+expected = 250
+
+[[assertions]]
+name = "Status field is ok"
+target = "json_path"
+path = "$.status"
+operator = "eq"
+expected = "ok"
+
+[scripts]
+post_response = """
+pm.test("Service version header present", function () {
+  pm.response.to.have.status(200);
+  const data = pm.response.json();
+  pm.expect(data.service).to.equal("kestrel-mock");
+  pm.environment.set("last_health_check", data.timestamp);
+});
+"""

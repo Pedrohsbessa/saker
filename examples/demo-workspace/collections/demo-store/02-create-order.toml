@@ -1,0 +1,48 @@
+version = 1
+id = "req-create-order"
+name = "Create Order"
+description = "Creates an order with dynamic Postman-compatible variables and JSON Schema validation."
+protocol = "http"
+sort_order = 2
+
+[http]
+method = "POST"
+url = "{{base_url}}/api/orders"
+
+[[http.headers]]
+key = "X-Request-Id"
+value = "{{$uuid}}"
+enabled = true
+
+[http.body]
+type = "json"
+content = """
+{
+  "customerEmail": "{{$randomEmail}}",
+  "region": "{{store_region}}",
+  "items": [
+    { "sku": "KESTREL-PRO", "qty": 1 }
+  ]
+}
+"""
+
+[[assertions]]
+name = "Created 201"
+target = "status"
+operator = "eq"
+expected = 201
+
+[[assertions]]
+name = "Validates response JSON Schema"
+target = "json_schema"
+operator = "valid_schema"
+expected = '{"type":"object","required":["orderId","status"],"properties":{"orderId":{"type":"string"},"status":{"type":"string"}}}'
+
+[scripts]
+post_response = """
+pm.test("Captures created orderId into environment", function () {
+  const body = pm.response.json();
+  pm.expect(body.status).to.equal("created");
+  pm.environment.set("order_id", body.orderId);
+});
+"""

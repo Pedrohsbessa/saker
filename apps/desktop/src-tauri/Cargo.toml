@@ -1,0 +1,30 @@
+[package]
+name = "kestrel-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kestrel API Studio — Native Desktop Application powered by Tauri v2 and Rust."
+
+[lib]
+name = "kestrel_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+chrono.workspace = true
+indexmap.workspace = true
+kestrel-core.workspace = true
+kestrel-grpc.workspace = true
+kestrel-http.workspace = true
+kestrel-import.workspace = true
+kestrel-realtime.workspace = true
+kestrel-runner.workspace = true
+kestrel-script.workspace = true
+kestrel-storage.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tokio.workspace = true
+uuid.workspace = true

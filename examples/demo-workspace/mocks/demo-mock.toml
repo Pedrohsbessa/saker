@@ -1,0 +1,36 @@
+host = "127.0.0.1"
+port = 4010
+cors = true
+
+[[routes]]
+id = "route-health"
+name = "Health Check"
+method = "GET"
+path = "/api/health"
+status = 200
+delay_ms = 5
+enabled = true
+body = '{"status":"ok","service":"kestrel-mock","timestamp":"{{$isoTimestamp}}"}'
+
+[routes.headers]
+X-Powered-By = "Kestrel-Mock"
+
+[[routes]]
+id = "route-create-order"
+name = "Create Order"
+method = "POST"
+path = "/api/orders"
+status = 201
+delay_ms = 12
+enabled = true
+body = '{"orderId":"ord_{{$uuid}}","status":"created","createdAt":"{{$isoTimestamp}}"}'
+
+[[routes]]
+id = "route-get-order"
+name = "Get Order by ID"
+method = "GET"
+path = "/api/orders/{id}"
+status = 200
+delay_ms = 8
+enabled = true
+body = '{"orderId":"{{param.id}}","status":"processing"}'

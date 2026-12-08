@@ -1,0 +1,27 @@
+[package]
+name = "kestrel-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Blazing-fast native Rust CLI for Kestrel API Studio (replaces Newman / Postman CLI + built-in load tester, mock server & dynamic gRPC)."
+
+[[bin]]
+name = "kestrel"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+comfy-table.workspace = true
+kestrel-core.workspace = true
+kestrel-grpc.workspace = true
+kestrel-http.workspace = true
+kestrel-import.workspace = true
+kestrel-realtime.workspace = true
+kestrel-runner.workspace = true
+kestrel-script.workspace = true
+kestrel-storage.workspace = true
+owo-colors.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml.workspace = true

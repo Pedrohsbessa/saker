@@ -1,0 +1,16 @@
+[package]
+name = "kestrel-realtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bidirectional WebSocket session hub and WHATWG Server-Sent Events (SSE) streaming engine for Kestrel."
+
+[dependencies]
+chrono.workspace = true
+futures-util.workspace = true
+http.workspace = true
+kestrel-core.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+uuid.workspace = true
