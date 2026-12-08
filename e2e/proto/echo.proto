@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package kestrel.e2e;
+
+service EchoService {
+  rpc Echo (EchoRequest) returns (EchoReply);
+  rpc ServerStream (EchoRequest) returns (stream EchoReply);
+  rpc ClientStream (stream EchoRequest) returns (EchoReply);
+  rpc BidiStream (stream EchoRequest) returns (stream EchoReply);
+}
+
+message EchoRequest {
+  string message = 1;
+  int32 count = 2;
+}
+
+message EchoReply {
+  string reply = 1;
+  int32 sequence = 2;
+}
