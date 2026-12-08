@@ -46,7 +46,9 @@ describe("WorkspaceSidebar Collections & Nested Folders Tree", () => {
     const onCreateCollection = vi.fn().mockResolvedValue(undefined);
     render(<WorkspaceSidebar {...makeProps({ onCreateCollection })} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /\+ Group/i }));
+    const newGroupBtn = screen.getByRole("button", { name: /New Group/i });
+    expect(newGroupBtn.className).toContain("whitespace-nowrap");
+    fireEvent.click(newGroupBtn);
     const nameInput = screen.getByLabelText("Collection Name");
     fireEvent.change(nameInput, { target: { value: "proj1" } });
     fireEvent.click(screen.getByRole("button", { name: /Create Collection/i }));

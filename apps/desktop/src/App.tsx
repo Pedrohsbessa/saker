@@ -897,7 +897,7 @@ export function App() {
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open Command Palette"
-            className="flex h-7 items-center gap-2 rounded-[6px] border border-border-subtle bg-surface-2 px-2.5 text-xs text-fg-muted hover:border-border-strong hover:text-fg-primary transition-colors cursor-pointer"
+            className="flex h-7 items-center gap-2 whitespace-nowrap shrink-0 rounded-[6px] border border-border-subtle bg-surface-2 px-2.5 text-xs text-fg-muted hover:border-border-strong hover:text-fg-primary transition-colors cursor-pointer"
           >
             <Command className="h-3 w-3 text-accent" aria-hidden="true" />
             <span className="hidden sm:inline">Commands</span>

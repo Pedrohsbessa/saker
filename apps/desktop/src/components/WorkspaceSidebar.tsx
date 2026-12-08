@@ -381,59 +381,58 @@ export function WorkspaceSidebar({
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
-          {sidebarTab === "collections" ? (
-            <>
-              <Button
-                size="xs"
-                variant="secondary"
-                onClick={() => setModal({ kind: "new-collection" })}
-                title="Create new collection / project group"
-              >
-                <Layers className="h-3 w-3 text-accent" aria-hidden="true" />
-                + Group
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() =>
-                  onNewRequest(
-                    activeCollectionSlug ?? workspace.collections[0]?.slug ?? "getting-started"
-                  )
-                }
-                title="New Request Tab (⌘T)"
-                aria-label="New Request"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            </>
-          ) : (
-            history.length > 0 && (
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() =>
-                  setModal({
-                    kind: "confirm-delete",
-                    title: "Clear execution history?",
-                    description: "Removes all recorded local request runs from .kestrel/history.jsonl.",
-                    confirmLabel: "Clear History",
-                    onConfirm: onClearHistory,
-                  })
-                }
-                title="Clear request history"
-              >
-                <Trash2 className="h-3 w-3" aria-hidden="true" />
-                Clear
-              </Button>
-            )
+        <div className="flex items-center gap-1 shrink-0">
+          {sidebarTab === "history" && history.length > 0 && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() =>
+                setModal({
+                  kind: "confirm-delete",
+                  title: "Clear execution history?",
+                  description: "Removes all recorded local request runs from .kestrel/history.jsonl.",
+                  confirmLabel: "Clear History",
+                  onConfirm: onClearHistory,
+                })
+              }
+              title="Clear request history"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              Clear
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Filter Bar for Collections */}
+      {/* Collections Quick Actions & Filter Bar */}
       {sidebarTab === "collections" && (
-        <div className="border-b border-border-subtle px-2.5 py-1.5 shrink-0">
+        <div className="border-b border-border-subtle px-2.5 py-2 space-y-2 shrink-0">
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              onClick={() => setModal({ kind: "new-collection" })}
+              title="Create new project group / collection"
+            >
+              <Layers className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
+              New Group
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                onNewRequest(
+                  activeCollectionSlug ?? workspace.collections[0]?.slug ?? "getting-started"
+                )
+              }
+              title="New Request Tab (⌘T)"
+            >
+              <Plus className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
+              New Request
+            </Button>
+          </div>
           <div className="flex items-center gap-1.5 rounded-[6px] border border-border-subtle bg-surface-2 px-2 py-1 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
             <Search className="h-3 w-3 text-fg-muted shrink-0" aria-hidden="true" />
             <input
