@@ -81,6 +81,7 @@ export function createStarterWorkspace(): Workspace {
         auth: { type: "none" },
         variables: [{ key: "store_region", value: "sa-east-1", enabled: true, secret: false }],
         scripts: {},
+        folders: ["orders"],
         requests: [
           {
             version: 1,
@@ -135,6 +136,7 @@ export function createStarterWorkspace(): Workspace {
             protocol: "http",
             tags: ["orders"],
             sort_order: 2,
+            folder_path: "orders",
             http: {
               method: "POST",
               url: "{{base_url}}/api/orders",
@@ -234,6 +236,7 @@ export function normalizeWorkspace(ws: Workspace): Workspace {
           auth: col.auth ?? { type: "none" },
           scripts: col.scripts ?? {},
           variables: Array.isArray(col.variables) ? col.variables : [],
+          folders: Array.isArray(col.folders) ? col.folders : [],
           requests: Array.isArray(col.requests)
             ? col.requests.map(normalizeSavedRequest)
             : [],
@@ -294,8 +297,41 @@ export const kestrelIpc = {
   saveCollection: (collection: Collection) =>
     invoke<Workspace>("workspace_save_collection", { collection }).then(normalizeWorkspace),
 
+  deleteCollection: (collectionSlug: string) =>
+    invoke<Workspace>("workspace_delete_collection", { collectionSlug }).then(normalizeWorkspace),
+
+  createFolder: (collectionSlug: string, folderPath: string) =>
+    invoke<Workspace>("workspace_create_folder", { collectionSlug, folderPath }).then(
+      normalizeWorkspace
+    ),
+
+  renameFolder: (collectionSlug: string, oldFolderPath: string, newFolderPath: string) =>
+    invoke<Workspace>("workspace_rename_folder", {
+      collectionSlug,
+      oldFolderPath,
+      newFolderPath,
+    }).then(normalizeWorkspace),
+
+  deleteFolder: (collectionSlug: string, folderPath: string) =>
+    invoke<Workspace>("workspace_delete_folder", { collectionSlug, folderPath }).then(
+      normalizeWorkspace
+    ),
+
   saveRequest: (collectionSlug: string, request: SavedRequest) =>
     invoke<Workspace>("workspace_save_request", { collectionSlug, request }).then(normalizeWorkspace),
+
+  moveRequest: (
+    fromCollection: string,
+    requestId: string,
+    toCollection: string,
+    toFolder: string | null
+  ) =>
+    invoke<Workspace>("workspace_move_request", {
+      fromCollection,
+      requestId,
+      toCollection,
+      toFolder,
+    }).then(normalizeWorkspace),
 
   deleteRequest: (collectionSlug: string, requestId: string) =>
     invoke<Workspace>("workspace_delete_request", { collectionSlug, requestId }).then(
@@ -305,8 +341,19 @@ export const kestrelIpc = {
   saveEnvironment: (environment: Environment) =>
     invoke<Workspace>("workspace_save_environment", { environment }).then(normalizeWorkspace),
 
+  deleteEnvironment: (envName: string) =>
+    invoke<Workspace>("workspace_delete_environment", { envName }).then(normalizeWorkspace),
+
   setActiveEnv: (envName: string | null) =>
     invoke<Workspace>("workspace_set_active_env", { envName }).then(normalizeWorkspace),
+
+  openExternalUrl: async (url: string): Promise<void> => {
+    if (isTauriRuntime()) {
+      await invoke<void>("open_external_url", { url });
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  },
 
   vaultStatus: () =>
     isTauriRuntime()
@@ -370,6 +417,7 @@ export const kestrelIpc = {
       delay_ms: number;
       bail_on_failure: boolean;
       data_rows: Record<string, string>[];
+      folder_filter?: string | null;
     };
   }) => invoke<CollectionRunSummary>("runner_execute", { args }),
 

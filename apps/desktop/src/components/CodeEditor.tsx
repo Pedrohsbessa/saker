@@ -6,7 +6,7 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import {
@@ -16,7 +16,7 @@ import {
   indentOnInput,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -31,8 +31,8 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { CheckCircle2, AlertTriangle } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { cn } from "../lib/cn";
 import {
   buildPmScriptCompletions,
@@ -58,16 +58,18 @@ export interface CodeEditorProps {
   showJsonStatus?: boolean;
 }
 
+const refreshVariablesEffect = StateEffect.define<null>();
+
 const kestrelHighlightStyle = HighlightStyle.define([
-  { tag: tags.propertyName, color: "#38bdf8" },
-  { tag: tags.string, color: "#34d399" },
-  { tag: tags.number, color: "#fbbf24" },
-  { tag: tags.bool, color: "#c084fc" },
-  { tag: tags.null, color: "#f43f5e" },
-  { tag: tags.keyword, color: "#f59e0b", fontWeight: "600" },
-  { tag: tags.comment, color: "#6a7488", fontStyle: "italic" },
-  { tag: tags.function(tags.variableName), color: "#60a5fa" },
-  { tag: tags.punctuation, color: "#8b96aa" },
+  { tag: tags.propertyName, color: "var(--cm-prop)" },
+  { tag: tags.string, color: "var(--cm-str)" },
+  { tag: tags.number, color: "var(--cm-num)" },
+  { tag: tags.bool, color: "var(--cm-bool)" },
+  { tag: tags.null, color: "var(--cm-null)" },
+  { tag: tags.keyword, color: "var(--cm-kw)", fontWeight: "600" },
+  { tag: tags.comment, color: "var(--cm-comment)", fontStyle: "italic" },
+  { tag: tags.function(tags.variableName), color: "var(--cm-fn)" },
+  { tag: tags.punctuation, color: "var(--cm-punct)" },
 ]);
 
 const kestrelEditorTheme = EditorView.theme({
@@ -98,7 +100,7 @@ const kestrelEditorTheme = EditorView.theme({
     color: "var(--fg-secondary)",
   },
   ".cm-activeLine": {
-    backgroundColor: "rgba(245, 158, 11, 0.04)",
+    backgroundColor: "rgba(245, 158, 11, 0.05)",
   },
   "&.cm-focused .cm-cursor": {
     borderLeftColor: "var(--accent-primary)",
@@ -160,7 +162,14 @@ function createVariableHighlighter(
         this.decorations = matcher.createDeco(view);
       }
       update(update: ViewUpdate) {
-        this.decorations = matcher.updateDeco(update, this.decorations);
+        const varsRefreshed = update.transactions.some((tr) =>
+          tr.effects.some((ef) => ef.is(refreshVariablesEffect))
+        );
+        if (varsRefreshed) {
+          this.decorations = matcher.createDeco(update.view);
+        } else {
+          this.decorations = matcher.updateDeco(update, this.decorations);
+        }
       }
     },
     { decorations: (v) => v.decorations }
@@ -190,9 +199,7 @@ function createVariableHover(
             dom.className = "px-2.5 py-1.5 text-[11px] font-mono space-y-0.5 max-w-xs";
             const title = document.createElement("div");
             title.className = "font-semibold";
-            title.textContent = entry
-              ? `${key} (${entry.scope})`
-              : `${key} (unresolved)`;
+            title.textContent = entry ? `${key} (${entry.scope})` : `${key} (unresolved)`;
             const body = document.createElement("div");
             body.className = "opacity-80 break-all";
             body.textContent = entry
@@ -211,11 +218,10 @@ function createVariableHover(
 }
 
 function createCompletionSource(
-  language: CodeEditorLanguage,
+  languageRef: React.RefObject<CodeEditorLanguage>,
   variablesRef: React.RefObject<Map<string, VariableSuggestion>>
 ) {
   return (context: CompletionContext): CompletionResult | null => {
-    // 1. Trigger `{{variable}}` completion in all languages
     const varMatch = context.matchBefore(/\{\{[\w$.:-]*$/);
     if (varMatch) {
       const prefix = varMatch.text.slice(2);
@@ -230,8 +236,7 @@ function createCompletionSource(
       };
     }
 
-    // 2. Trigger Postman `pm.*` API completion in JavaScript mode
-    if (language === "javascript") {
+    if (languageRef.current === "javascript") {
       const pmMatch = context.matchBefore(/pm\.[a-zA-Z0-9_.]*$/);
       if (pmMatch) {
         const options = buildPmScriptCompletions(pmMatch.text);
@@ -279,13 +284,17 @@ export function CodeEditor({
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
+  const languageRef = useRef<CodeEditorLanguage>(language);
   const variablesRef = useRef<Map<string, VariableSuggestion>>(variables ?? new Map());
   const langCompartment = useRef(new Compartment());
   const readOnlyCompartment = useRef(new Compartment());
 
-  onChangeRef.current = onChange;
-  onSubmitRef.current = onSubmit;
-  variablesRef.current = variables ?? new Map();
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+    onSubmitRef.current = onSubmit;
+    languageRef.current = language;
+    variablesRef.current = variables ?? new Map();
+  }, [onChange, onSubmit, language, variables]);
 
   const jsonCheck = useMemo(() => {
     if (language !== "json" || !showJsonStatus) return null;
@@ -307,15 +316,16 @@ export function CodeEditor({
       kestrelEditorTheme,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
-      langCompartment.current.of(languageExtension(language)),
+      langCompartment.current.of(languageExtension(languageRef.current)),
       readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
       createVariableHighlighter(variablesRef),
       createVariableHover(variablesRef),
       autocompletion({
-        override: [createCompletionSource(language, variablesRef)],
+        override: [createCompletionSource(languageRef, variablesRef)],
         activateOnTyping: true,
         maxRenderedOptions: 20,
       }),
+      // Note: omit indentWithTab so Tab moves keyboard focus cleanly (WCAG 2.1.2 — no keyboard trap).
       keymap.of([
         {
           key: "Mod-Enter",
@@ -331,7 +341,6 @@ export function CodeEditor({
         ...completionKeymap,
         ...defaultKeymap,
         ...historyKeymap,
-        indentWithTab,
       ]),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -352,9 +361,18 @@ export function CodeEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // Recreate cleanly when language, ariaLabel, or placeholder identity changes
+    // Only recreate editor when identity-level props change; language & readOnly reconfigure via compartments.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language, ariaLabel, placeholder]);
+  }, [ariaLabel, placeholder]);
+
+  // Reconfigure syntax language without destroying undo/redo history
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: langCompartment.current.reconfigure(languageExtension(language)),
+    });
+  }, [language]);
 
   // Synchronize external value updates (e.g., switching tabs or requests)
   useEffect(() => {
@@ -377,11 +395,11 @@ export function CodeEditor({
     });
   }, [readOnly]);
 
-  // Trigger decoration refresh when variable catalog changes
+  // Trigger full variable highlight rebuild when environment/vault catalog changes
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({});
+    view.dispatch({ effects: refreshVariablesEffect.of(null) });
   }, [variables]);
 
   return (
@@ -410,12 +428,12 @@ export function CodeEditor({
           <span className="flex items-center gap-1.5">
             {jsonCheck.valid ? (
               <>
-                <CheckCircle2 className="h-3 w-3 text-success" />
+                <CheckCircle2 className="h-3 w-3 text-success" aria-hidden="true" />
                 Valid JSON
               </>
             ) : (
               <>
-                <AlertTriangle className="h-3 w-3 text-danger" />
+                <AlertTriangle className="h-3 w-3 text-danger" aria-hidden="true" />
                 JSON syntax: {jsonCheck.error}
               </>
             )}

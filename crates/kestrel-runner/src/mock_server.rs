@@ -134,9 +134,8 @@ async fn handle_mock_request(State(state): State<MockState>, req: Request<Body>)
                 scope.local.insert(format!("param.{k}"), v.clone());
                 scope.local.insert(k, v);
             }
-            let rendered_body = scope
-                .resolve_str(&route.body)
-                .unwrap_or_else(|_| route.body.clone());
+            // Single-pass, non-recursive substitution without $env:* lookup prevents SSTI.
+            let rendered_body = scope.resolve_str_single_pass_no_env(&route.body);
 
             let status = StatusCode::from_u16(route.status).unwrap_or(StatusCode::OK);
             let mut builder = Response::builder().status(status);
@@ -338,6 +337,21 @@ mod tests {
 
         assert_eq!(load_summary.total_requests, 20);
         assert_eq!(load_summary.successful_requests, 20);
+
+        // Security regression (C3): ensure path param SSTI payload cannot expand $env:*
+        let ssti_resp = reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .unwrap()
+            .get(format!("{base}/api/items/%7B%7B$env:PATH%7D%7D"))
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        assert!(!ssti_resp.contains("/usr/bin"), "Mock server must never expand $env:*: {ssti_resp}");
+
         handle.stop();
     }
 }

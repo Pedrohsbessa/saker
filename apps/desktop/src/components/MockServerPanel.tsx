@@ -1,9 +1,11 @@
 import { Plus, Power, Server, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { useTauriEvent } from "../hooks/useTauriEvent";
+import { clampInt, formatIpcError } from "../lib/formatError";
 import { kestrelIpc } from "../lib/ipc";
 import type { MockHitLog, MockRoute, MockStatusDto } from "../lib/types";
-import { CodeEditor } from "./CodeEditor";
 import { DYNAMIC_VARIABLES, type VariableSuggestion } from "../lib/variableSuggestions";
+import { CodeEditor } from "./CodeEditor";
 import { Button, Input, MethodBadge, StatusBadge } from "./ui/primitives";
 
 const MOCK_VARIABLES = new Map<string, VariableSuggestion>([
@@ -56,19 +58,16 @@ export function MockServerPanel() {
   const [status, setStatus] = useState<MockStatusDto>({ running: false, base_url: null });
   const [hits, setHits] = useState<MockHitLog[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const portId = useId();
 
   useEffect(() => {
-    void kestrelIpc.mockStatus().then(setStatus);
-    let unlisten: (() => void) | undefined;
-    void kestrelIpc
-      .onMockHit((hit) => {
-        setHits((prev) => [hit, ...prev].slice(0, 100));
-      })
-      .then((fn) => {
-        unlisten = fn;
-      });
-    return () => unlisten?.();
+    void kestrelIpc.mockStatus().then(setStatus).catch(() => {});
   }, []);
+
+  const onMockHit = useCallback((hit: MockHitLog) => {
+    setHits((prev) => [hit, ...prev].slice(0, 100));
+  }, []);
+  useTauriEvent(kestrelIpc.onMockHit, onMockHit);
 
   const toggleServer = async () => {
     setErr(null);
@@ -79,14 +78,18 @@ export function MockServerPanel() {
       } else {
         const s = await kestrelIpc.mockStart({
           host: "127.0.0.1",
-          port,
+          port: clampInt(port, 1024, 65535, 4010),
           cors: true,
-          routes,
+          routes: routes.map((r) => ({
+            ...r,
+            status: clampInt(r.status, 100, 599, 200),
+            delay_ms: clampInt(r.delay_ms, 0, 30000, 0),
+          })),
         });
         setStatus(s);
       }
     } catch (e) {
-      setErr(String(e));
+      setErr(formatIpcError(e));
     }
   };
 
@@ -111,25 +114,30 @@ export function MockServerPanel() {
     <div className="flex flex-1 flex-col min-h-0 overflow-auto p-4 space-y-4 bg-canvas">
       <div className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Server className="h-4 w-4 text-accent" />
+          <Server className="h-4 w-4 text-accent" aria-hidden="true" />
           <div>
             <h2 className="font-display text-sm font-semibold text-fg-primary">
               Local Axum Mock Server
             </h2>
             <p className="text-[11px] text-fg-muted">
               {status.running
-                ? `Listening live on ${status.base_url}`
+                ? `Listening live on ${status.base_url} (stop & restart to apply route edits)`
                 : "Instant zero-cloud mock API with dynamic path params & template variables"}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-fg-muted">Port</label>
+          <label htmlFor={portId} className="text-xs text-fg-muted">
+            Port
+          </label>
           <Input
+            id={portId}
             type="number"
+            min={1024}
+            max={65535}
             value={port}
             disabled={status.running}
-            onChange={(e) => setPort(Number(e.target.value))}
+            onChange={(e) => setPort(clampInt(e.target.value, 1024, 65535, 4010))}
             className="w-24 font-mono tabular-nums"
           />
           <Button
@@ -137,14 +145,17 @@ export function MockServerPanel() {
             size="md"
             onClick={() => void toggleServer()}
           >
-            <Power className="h-3.5 w-3.5" />
+            <Power className="h-3.5 w-3.5" aria-hidden="true" />
             {status.running ? "Stop Server" : "Start Mock Server"}
           </Button>
         </div>
       </div>
 
       {err && (
-        <div className="rounded-[8px] border border-danger/35 bg-danger/10 p-3 font-mono text-xs text-danger">
+        <div
+          role="alert"
+          className="rounded-[8px] border border-danger/35 bg-danger/10 p-3 font-mono text-xs text-danger"
+        >
           {err}
         </div>
       )}
@@ -157,7 +168,7 @@ export function MockServerPanel() {
               Routes ({routes.length})
             </h3>
             <Button size="xs" variant="secondary" onClick={addRoute}>
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Route
             </Button>
           </div>
@@ -169,6 +180,7 @@ export function MockServerPanel() {
               <div className="grid grid-cols-[82px_1fr_70px_70px_28px] gap-1.5 items-center">
                 <select
                   value={r.method}
+                  aria-label={`Route ${idx + 1} HTTP method`}
                   onChange={(e) =>
                     setRoutes((prev) =>
                       prev.map((x, i) => (i === idx ? { ...x, method: e.target.value } : x))
@@ -184,6 +196,7 @@ export function MockServerPanel() {
                 </select>
                 <Input
                   value={r.path}
+                  aria-label={`Route ${idx + 1} path`}
                   onChange={(e) =>
                     setRoutes((prev) =>
                       prev.map((x, i) => (i === idx ? { ...x, path: e.target.value } : x))
@@ -193,10 +206,15 @@ export function MockServerPanel() {
                 />
                 <Input
                   type="number"
+                  min={100}
+                  max={599}
                   value={r.status}
+                  aria-label={`Route ${idx + 1} HTTP status`}
                   onChange={(e) =>
                     setRoutes((prev) =>
-                      prev.map((x, i) => (i === idx ? { ...x, status: Number(e.target.value) } : x))
+                      prev.map((x, i) =>
+                        i === idx ? { ...x, status: clampInt(e.target.value, 100, 599, 200) } : x
+                      )
                     )
                   }
                   className="h-7 font-mono text-xs tabular-nums"
@@ -204,10 +222,15 @@ export function MockServerPanel() {
                 />
                 <Input
                   type="number"
+                  min={0}
+                  max={30000}
                   value={r.delay_ms}
+                  aria-label={`Route ${idx + 1} delay ms`}
                   onChange={(e) =>
                     setRoutes((prev) =>
-                      prev.map((x, i) => (i === idx ? { ...x, delay_ms: Number(e.target.value) } : x))
+                      prev.map((x, i) =>
+                        i === idx ? { ...x, delay_ms: clampInt(e.target.value, 0, 30000, 0) } : x
+                      )
                     )
                   }
                   className="h-7 font-mono text-xs tabular-nums"
@@ -215,18 +238,17 @@ export function MockServerPanel() {
                 />
                 <button
                   type="button"
+                  aria-label={`Delete route ${r.path}`}
                   onClick={() => setRoutes((prev) => prev.filter((_, i) => i !== idx))}
                   className="flex h-7 w-7 items-center justify-center rounded text-fg-muted hover:text-danger cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
               <CodeEditor
                 value={r.body}
                 onChange={(body) =>
-                  setRoutes((prev) =>
-                    prev.map((x, i) => (i === idx ? { ...x, body } : x))
-                  )
+                  setRoutes((prev) => prev.map((x, i) => (i === idx ? { ...x, body } : x)))
                 }
                 language="json"
                 variables={MOCK_VARIABLES}
@@ -240,8 +262,13 @@ export function MockServerPanel() {
 
         {/* Live Traffic Inspector */}
         <div className="rounded-[10px] border border-border-subtle bg-surface-1 flex flex-col overflow-hidden">
-          <div className="border-b border-border-subtle bg-surface-2 px-3.5 py-2 text-xs font-semibold text-fg-secondary">
-            Live Incoming Traffic ({hits.length})
+          <div className="flex items-center justify-between border-b border-border-subtle bg-surface-2 px-3.5 py-2 text-xs font-semibold text-fg-secondary">
+            <span>Live Incoming Traffic ({hits.length})</span>
+            {hits.length > 0 && (
+              <Button size="xs" variant="ghost" onClick={() => setHits([])}>
+                Clear
+              </Button>
+            )}
           </div>
           <div className="flex-1 overflow-auto divide-y divide-border-subtle">
             {hits.length === 0 ? (
@@ -250,10 +277,16 @@ export function MockServerPanel() {
               </p>
             ) : (
               hits.map((h) => (
-                <div key={h.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div
+                  key={h.id}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                >
                   <div className="flex items-center gap-2 min-w-0">
                     <MethodBadge method={h.method} />
-                    <span className="font-mono text-fg-primary truncate">{h.path}</span>
+                    <span className="font-mono text-fg-primary truncate">
+                      {h.path}
+                      {h.query ? `?${h.query}` : ""}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 tabular-nums font-mono text-[11px]">
                     <StatusBadge status={h.status} />

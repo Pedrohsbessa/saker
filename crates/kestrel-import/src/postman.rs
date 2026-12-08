@@ -70,6 +70,7 @@ pub fn import_postman_collection(json_str: &str) -> Result<Collection> {
         variables,
         scripts,
         requests,
+        folders: Vec::new(),
     })
 }
 

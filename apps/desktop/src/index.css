@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Kestrel Design System — "Technical Precision" Dark-First Tokens
+ * Kestrel Design System — "Technical Precision" Dark-First Tokens (WCAG 2.2 AA verified)
  * Concentric radii: 10px panels -> 6px controls -> 4px badges
  * Hairline 1px borders, tabular-nums for all telemetry & latencies
  */
@@ -11,17 +11,36 @@
   --bg-surface-2: #eff1f5;
   --bg-surface-3: #e3e7ee;
   --fg-primary: #0f141e;
-  --fg-secondary: #424d61;
-  --fg-muted: #6c778c;
-  --border-subtle: rgba(15, 20, 30, 0.1);
-  --border-strong: rgba(15, 20, 30, 0.2);
-  --accent-primary: #d97706;
-  --accent-hover: #b45309;
+  --fg-secondary: #374154;
+  --fg-muted: #525d73;
+  --border-subtle: rgba(15, 20, 30, 0.12);
+  --border-strong: rgba(15, 20, 30, 0.24);
+  --accent-primary: #b45309;
+  --accent-hover: #92400e;
   --accent-fg: #ffffff;
-  --status-success: #059669;
-  --status-warning: #d97706;
-  --status-danger: #e11d48;
-  --status-info: #0284c7;
+  --status-success: #047857;
+  --status-warning: #b45309;
+  --status-danger: #be123c;
+  --status-info: #0369a1;
+
+  /* CodeMirror syntax & variable highlights (Light mode AA contrast) */
+  --cm-prop: #0369a1;
+  --cm-str: #047857;
+  --cm-num: #b45309;
+  --cm-bool: #7e22ce;
+  --cm-null: #be123c;
+  --cm-kw: #b45309;
+  --cm-comment: #525d73;
+  --cm-fn: #1d4ed8;
+  --cm-punct: #475569;
+  --cm-var-resolved-bg: rgba(180, 83, 9, 0.12);
+  --cm-var-resolved-fg: #92400e;
+  --cm-var-resolved-border: rgba(180, 83, 9, 0.35);
+  --cm-var-secret-bg: rgba(4, 120, 87, 0.12);
+  --cm-var-secret-fg: #047857;
+  --cm-var-secret-border: rgba(4, 120, 87, 0.35);
+  --cm-var-unresolved-bg: rgba(190, 18, 60, 0.12);
+  --cm-var-unresolved-fg: #be123c;
 }
 
 .dark {
@@ -30,17 +49,36 @@
   --bg-surface-2: #181c26;
   --bg-surface-3: #202634;
   --fg-primary: #eef1f6;
-  --fg-secondary: #a2adbf;
-  --fg-muted: #6a7488;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --fg-secondary: #b4bfd2;
+  --fg-muted: #8f9bb0;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --accent-primary: #f59e0b;
   --accent-hover: #fbbf24;
   --accent-fg: #0b0d11;
-  --status-success: #10b981;
-  --status-warning: #f59e0b;
-  --status-danger: #f43f5e;
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-danger: #fb7185;
   --status-info: #38bdf8;
+
+  /* CodeMirror syntax & variable highlights (Dark mode AA contrast) */
+  --cm-prop: #38bdf8;
+  --cm-str: #34d399;
+  --cm-num: #fbbf24;
+  --cm-bool: #c084fc;
+  --cm-null: #fb7185;
+  --cm-kw: #f59e0b;
+  --cm-comment: #8f9bb0;
+  --cm-fn: #60a5fa;
+  --cm-punct: #94a3b8;
+  --cm-var-resolved-bg: rgba(245, 158, 11, 0.16);
+  --cm-var-resolved-fg: #fbbf24;
+  --cm-var-resolved-border: rgba(245, 158, 11, 0.36);
+  --cm-var-secret-bg: rgba(16, 185, 129, 0.14);
+  --cm-var-secret-fg: #34d399;
+  --cm-var-secret-border: rgba(16, 185, 129, 0.36);
+  --cm-var-unresolved-bg: rgba(244, 63, 94, 0.14);
+  --cm-var-unresolved-fg: #fb7185;
 }
 
 @theme inline {
@@ -79,6 +117,16 @@ body,
   overflow: hidden;
 }
 
+/* Global accessible focus ring for native controls (WCAG 2.4.7) */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -99,27 +147,39 @@ body,
   background: var(--fg-muted);
 }
 
-/* CodeMirror 6 live {{variable}} token highlights */
+/* CodeMirror 6 live {{variable}} token highlights (dual-theme) */
 .cm-kestrel-var-resolved {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
+  background: var(--cm-var-resolved-bg);
+  color: var(--cm-var-resolved-fg);
   border-radius: 4px;
   padding: 0 3px;
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  border: 1px solid var(--cm-var-resolved-border);
 }
 
 .cm-kestrel-var-secret {
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
+  background: var(--cm-var-secret-bg);
+  color: var(--cm-var-secret-fg);
   border-radius: 4px;
   padding: 0 3px;
-  border: 1px solid rgba(16, 185, 129, 0.32);
+  border: 1px solid var(--cm-var-secret-border);
 }
 
 .cm-kestrel-var-unresolved {
-  background: rgba(244, 63, 94, 0.14);
-  color: #fb7185;
+  background: var(--cm-var-unresolved-bg);
+  color: var(--cm-var-unresolved-fg);
   border-radius: 4px;
   padding: 0 3px;
-  text-decoration: underline wavy #f43f5e;
+  text-decoration: underline wavy var(--cm-var-unresolved-fg);
+}
+
+/* Respect reduced motion preferences (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

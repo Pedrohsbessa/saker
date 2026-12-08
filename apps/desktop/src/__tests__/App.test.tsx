@@ -41,7 +41,7 @@ describe("Kestrel Studio App Integration (Milestones 1–4)", () => {
     expect(tabsList).toHaveTextContent("Health Check");
 
     // Click Create Order in sidebar -> opens a 2nd tab
-    await user.click(screen.getByRole("button", { name: /Create Order/i }));
+    await user.click(screen.getByRole("button", { name: /^POST\s+Create Order$/i }));
     expect(tabsList).toHaveTextContent("Health Check");
     expect(tabsList).toHaveTextContent("Create Order");
 

@@ -106,6 +106,11 @@ impl OAuth2PkceManager {
 
         let mut auth_url = Url::parse(&config.auth_url)
             .map_err(|e| KestrelError::Validation(format!("invalid auth_url: {e}")))?;
+        validate_oauth_endpoint_url(&auth_url, "auth_url")?;
+
+        let parsed_token_url = Url::parse(&config.token_url)
+            .map_err(|e| KestrelError::Validation(format!("invalid token_url: {e}")))?;
+        validate_oauth_endpoint_url(&parsed_token_url, "token_url")?;
         {
             let mut q = auth_url.query_pairs_mut();
             q.append_pair("response_type", "code");
@@ -321,6 +326,9 @@ pub async fn refresh_oauth2_token(
     client_secret: Option<&str>,
     refresh_token: &str,
 ) -> Result<OAuth2TokenResult> {
+    let parsed = Url::parse(token_url)
+        .map_err(|e| KestrelError::Validation(format!("invalid token_url: {e}")))?;
+    validate_oauth_endpoint_url(&parsed, "token_url")?;
     let client = build_oauth_http_client(token_url)?;
     let mut form: HashMap<&str, String> = HashMap::new();
     form.insert("grant_type", "refresh_token".into());
@@ -350,6 +358,29 @@ pub async fn refresh_oauth2_token(
     resp.json::<OAuth2TokenResult>()
         .await
         .map_err(|e| KestrelError::Http(format!("invalid OAuth2 refresh JSON: {e}")))
+}
+
+/// Validates that an OAuth or external browser URL uses `https://` (or `http://` strictly for loopback).
+pub fn validate_external_browser_url(raw: &str) -> Result<String> {
+    let parsed = Url::parse(raw.trim())
+        .map_err(|e| KestrelError::Validation(format!("invalid URL: {e}")))?;
+    validate_oauth_endpoint_url(&parsed, "url")?;
+    Ok(parsed.to_string())
+}
+
+fn validate_oauth_endpoint_url(parsed: &Url, field: &str) -> Result<()> {
+    let scheme = parsed.scheme();
+    let is_loopback = parsed
+        .host_str()
+        .map(|h| matches!(h, "127.0.0.1" | "localhost" | "::1" | "[::1]"))
+        .unwrap_or(false);
+    if scheme == "https" || (scheme == "http" && is_loopback) {
+        Ok(())
+    } else {
+        Err(KestrelError::Validation(format!(
+            "{field} must use https:// (or http:// only for localhost/127.0.0.1); got '{scheme}://'"
+        )))
+    }
 }
 
 fn build_oauth_http_client(target_url: &str) -> Result<reqwest::Client> {

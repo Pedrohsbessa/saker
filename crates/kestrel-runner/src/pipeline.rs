@@ -66,8 +66,20 @@ pub async fn execute_request_pipeline(
     // 2. Variable interpolation
     let resolved_spec = scope.resolve_http_request(&http_spec)?;
 
-    // 3. Execute HTTP request
-    let response = http.execute(&resolved_spec).await?;
+    // 3. Execute HTTP request (redact any secret values from error strings)
+    let mut response = http.execute(&resolved_spec).await.map_err(|e| match e {
+        KestrelError::Http(msg) => KestrelError::Http(scope.redact(&msg)),
+        other => other,
+    })?;
+    response.final_url = scope.redact(&response.final_url);
+
+    // Build redacted request snapshot for post-response scripts so vault secrets are not leaked to scripts.
+    let mut redacted_req_for_script = resolved_spec.clone();
+    redacted_req_for_script.url = scope.redact(&redacted_req_for_script.url);
+    for h in &mut redacted_req_for_script.headers {
+        h.value = scope.redact(&h.value);
+    }
+    redacted_req_for_script.auth = AuthConfig::None;
 
     // 4. Post-response scripts (collection-level, then request-level)
     let post_scripts: Vec<&str> = collection
@@ -81,7 +93,7 @@ pub async fn execute_request_pipeline(
         let ctx = ScriptContextInput {
             phase: ScriptPhase::PostResponse,
             request_name: request.name.clone(),
-            request: resolved_spec.clone(),
+            request: redacted_req_for_script.clone(),
             response: Some(response.clone()),
             env_vars: scope.environment.clone(),
             collection_vars: scope.collection.clone(),
@@ -92,6 +104,10 @@ pub async fn execute_request_pipeline(
         apply_script_mutations(scope, &mut http_spec, &res, &mut env_updates);
         all_console.extend(res.console);
         all_tests.extend(res.tests);
+    }
+
+    for entry in &mut all_console {
+        entry.message = scope.redact(&entry.message);
     }
 
     // 5. Evaluate declarative assertions

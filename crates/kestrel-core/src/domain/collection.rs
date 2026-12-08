@@ -98,6 +98,9 @@ pub struct Collection {
     /// Requests loaded from files inside this collection directory.
     #[serde(default)]
     pub requests: Vec<SavedRequest>,
+    /// Nested subdirectories inside `collections/<slug>/` (including empty folders).
+    #[serde(default)]
+    pub folders: Vec<String>,
     /// Directory slug inside `collections/`.
     #[serde(default)]
     pub slug: String,

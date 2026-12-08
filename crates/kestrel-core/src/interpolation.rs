@@ -58,6 +58,28 @@ impl VariableScope {
         self.resolve_str_inner(input, true)
     }
 
+    /// Single-pass, non-recursive interpolation for untrusted contexts (e.g. Mock Server path params).
+    /// Resolves ONLY `local` variables and safe dynamic variables (`$uuid`, `$timestamp`, etc.);
+    /// never reads OS `$env:*` variables, never reads vault `secrets`, and never re-interpolates
+    /// substituted values (preventing SSTI).
+    pub fn resolve_str_single_pass_no_env(&self, input: &str) -> String {
+        if !input.contains("{{") {
+            return input.to_string();
+        }
+        TEMPLATE_RE
+            .replace_all(input, |caps: &regex::Captures<'_>| {
+                let key = caps.get(1).map(|m| m.as_str().trim()).unwrap_or_default();
+                if let Some(dynamic) = resolve_dynamic_safe(key) {
+                    return dynamic;
+                }
+                if let Some(val) = self.local.get(key) {
+                    return val.clone();
+                }
+                caps.get(0).map(|m| m.as_str()).unwrap_or_default().to_string()
+            })
+            .into_owned()
+    }
+
     fn resolve_str_inner(&self, input: &str, strict: bool) -> Result<String> {
         let mut current = input.to_string();
         for _ in 0..MAX_INTERPOLATION_DEPTH {
@@ -269,6 +291,11 @@ pub fn resolve_dynamic(key: &str) -> Option<String> {
     if let Some(env_name) = key.strip_prefix("$env:") {
         return std::env::var(env_name).ok();
     }
+    resolve_dynamic_safe(key)
+}
+
+/// Evaluates pure synthetic dynamic variables without reading process environment variables.
+pub fn resolve_dynamic_safe(key: &str) -> Option<String> {
     let mut rng = rand::thread_rng();
     match key {
         "$uuid" | "$guid" | "$randomUUID" => Some(Uuid::new_v4().to_string()),

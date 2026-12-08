@@ -82,6 +82,7 @@ impl SseHub {
         let sid_task = session_id.clone();
 
         let handle = tokio::spawn(async move {
+            const MAX_SSE_BUFFER_BYTES: usize = 1024 * 1024;
             let mut stream = resp.bytes_stream();
             let mut buffer = String::new();
             let mut parser = SseFrameParser::default();
@@ -90,6 +91,17 @@ impl SseHub {
                 match chunk_res {
                     Ok(chunk) => {
                         buffer.push_str(&String::from_utf8_lossy(&chunk));
+                        if buffer.len() > MAX_SSE_BUFFER_BYTES {
+                            let _ = events_tx.send(SseEvent {
+                                session_id: sid_task.clone(),
+                                timestamp: Utc::now(),
+                                id: None,
+                                event: "error".into(),
+                                data: "SSE frame exceeded 1 MiB safety limit; stream closed".into(),
+                                retry_ms: None,
+                            });
+                            break;
+                        }
                         while let Some(newline_pos) = buffer.find('\n') {
                             let line = buffer[..newline_pos].trim_end_matches('\r').to_string();
                             buffer.drain(..=newline_pos);

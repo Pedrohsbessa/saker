@@ -10,7 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use zeroize::Zeroizing;
 
-use crate::fs_workspace::atomic_write;
+use crate::fs_workspace::atomic_write_restricted;
 use kestrel_core::error::{KestrelError, Result};
 use kestrel_core::ports::SecretVault;
 
@@ -24,12 +24,12 @@ struct VaultEnvelope {
 }
 
 /// Encrypted local secret vault (`AES-256-GCM` + `Argon2id` KDF).
-/// Stored in `.kestrel.vault` (gitignored) so plaintext secrets never enter Git.
+/// Stored in `.kestrel.vault` (gitignored, `0o600` before write) so plaintext secrets never enter Git.
 pub struct EncryptedFileVault {
     path: PathBuf,
     derived_key: Option<Zeroizing<[u8; 32]>>,
     salt: Option<[u8; 16]>,
-    secrets: IndexMap<String, String>,
+    secrets: IndexMap<String, Zeroizing<String>>,
 }
 
 impl EncryptedFileVault {
@@ -65,8 +65,13 @@ impl EncryptedFileVault {
         rand::thread_rng().fill_bytes(&mut nonce_bytes);
         let nonce = Nonce::from_slice(&nonce_bytes);
 
+        let serializable: IndexMap<&str, &str> = self
+            .secrets
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
         let plaintext = Zeroizing::new(
-            serde_json::to_vec(&self.secrets)
+            serde_json::to_vec(&serializable)
                 .map_err(|e| KestrelError::Serialization(e.to_string()))?,
         );
         let ciphertext = cipher
@@ -82,13 +87,7 @@ impl EncryptedFileVault {
         };
         let bytes = serde_json::to_vec_pretty(&envelope)
             .map_err(|e| KestrelError::Serialization(e.to_string()))?;
-        atomic_write(&self.path, &bytes)?;
-
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&self.path, fs::Permissions::from_mode(0o600));
-        }
+        atomic_write_restricted(&self.path, &bytes)?;
 
         Ok(())
     }
@@ -122,6 +121,19 @@ impl SecretVault for EncryptedFileVault {
         let env: VaultEnvelope = serde_json::from_str(&raw)
             .map_err(|e| KestrelError::VaultCrypto(format!("corrupt vault envelope: {e}")))?;
 
+        if env.version != 1 {
+            return Err(KestrelError::VaultCrypto(format!(
+                "unsupported vault version {}",
+                env.version
+            )));
+        }
+        if env.kdf != "argon2id" {
+            return Err(KestrelError::VaultCrypto(format!(
+                "unsupported vault kdf '{}'",
+                env.kdf
+            )));
+        }
+
         let salt_vec = B64
             .decode(&env.salt_b64)
             .map_err(|e| KestrelError::VaultCrypto(format!("invalid salt: {e}")))?;
@@ -154,8 +166,12 @@ impl SecretVault for EncryptedFileVault {
                 })?,
         );
 
-        let secrets: IndexMap<String, String> = serde_json::from_slice(&plaintext)
+        let raw_secrets: IndexMap<String, String> = serde_json::from_slice(&plaintext)
             .map_err(|e| KestrelError::VaultCrypto(format!("invalid vault payload: {e}")))?;
+        let secrets: IndexMap<String, Zeroizing<String>> = raw_secrets
+            .into_iter()
+            .map(|(k, v)| (k, Zeroizing::new(v)))
+            .collect();
 
         self.derived_key = Some(key);
         self.salt = Some(salt);
@@ -180,7 +196,11 @@ impl SecretVault for EncryptedFileVault {
         if !self.is_unlocked() {
             return Err(KestrelError::VaultLocked);
         }
-        Ok(self.secrets.clone())
+        Ok(self
+            .secrets
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_str().to_string()))
+            .collect())
     }
 
     fn set_secret(&mut self, key: &str, value: &str) -> Result<()> {
@@ -190,7 +210,8 @@ impl SecretVault for EncryptedFileVault {
         if key.trim().is_empty() {
             return Err(KestrelError::Validation("secret key cannot be empty".into()));
         }
-        self.secrets.insert(key.trim().to_string(), value.to_string());
+        self.secrets
+            .insert(key.trim().to_string(), Zeroizing::new(value.to_string()));
         self.persist()
     }
 
@@ -223,6 +244,9 @@ mod tests {
 
         vault2.unlock("correct-horse-battery-staple").unwrap();
         let all = vault2.get_all().unwrap();
-        assert_eq!(all.get("STRIPE_KEY").map(String::as_str), Some("sk_live_1234567890"));
+        assert_eq!(
+            all.get("STRIPE_KEY").map(String::as_str),
+            Some("sk_live_1234567890")
+        );
     }
 }

@@ -1,6 +1,8 @@
 import { CheckCircle2, Flame, Play, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
+import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
+import { clampInt, formatIpcError } from "../lib/formatError";
 import { kestrelIpc } from "../lib/ipc";
 import type {
   CollectionRunSummary,
@@ -13,7 +15,9 @@ import { Button, Input, Tabs } from "./ui/primitives";
 
 export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
   const [selectedSlug, setSelectedSlug] = useState(workspace.collections[0]?.slug ?? "");
+  const [folderFilter, setFolderFilter] = useState("");
   const [iterations, setIterations] = useState(1);
+  const [delayMs, setDelayMs] = useState(0);
   const [bailOnFailure, setBailOnFailure] = useState(false);
   const [runningCol, setRunningCol] = useState(false);
   const [liveSteps, setLiveSteps] = useState<RequestRunResult[]>([]);
@@ -29,38 +33,49 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
   const [loadSummary, setLoadSummary] = useState<LoadTestSummary | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    void kestrelIpc
-      .onRunnerStep((step) => {
-        setLiveSteps((prev) => [...prev, step]);
-      })
-      .then((fn) => {
-        unlisten = fn;
-      });
-    return () => unlisten?.();
+  const colId = useId();
+  const folderId = useId();
+  const iterId = useId();
+  const delayId = useId();
+  const methodId = useId();
+  const urlId = useId();
+  const vusId = useId();
+  const durId = useId();
+
+  // Always derive a valid slug from the active workspace (prevents stale slug on workspace switch)
+  const effectiveSlug = useMemo(() => {
+    if (workspace.collections.some((c) => c.slug === selectedSlug)) {
+      return selectedSlug;
+    }
+    return workspace.collections[0]?.slug ?? "";
+  }, [workspace.collections, selectedSlug]);
+
+  const onRunnerStep = useCallback((step: RequestRunResult) => {
+    setLiveSteps((prev) => [...prev, step]);
   }, []);
+  useTauriEvent(kestrelIpc.onRunnerStep, onRunnerStep);
 
   const runCollection = async () => {
-    if (!selectedSlug) return;
+    if (!effectiveSlug) return;
     setRunningCol(true);
     setLiveSteps([]);
     setSummary(null);
     setRunnerErr(null);
     try {
       const res = await kestrelIpc.runnerExecute({
-        collection_slug: selectedSlug,
+        collection_slug: effectiveSlug,
         environment_name: workspace.manifest.active_environment ?? null,
         options: {
-          iterations: Math.max(1, iterations),
-          delay_ms: 0,
+          iterations: clampInt(iterations, 1, 100, 1),
+          delay_ms: clampInt(delayMs, 0, 60000, 0),
           bail_on_failure: bailOnFailure,
           data_rows: [],
+          folder_filter: folderFilter.trim() || null,
         },
       });
       setSummary(res);
     } catch (e) {
-      setRunnerErr(String(e));
+      setRunnerErr(formatIpcError(e));
     } finally {
       setRunningCol(false);
     }
@@ -87,13 +102,13 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
             store_cookies: false,
           },
         },
-        virtual_users: Math.max(1, vus),
-        duration_secs: Math.max(1, durationSecs),
+        virtual_users: clampInt(vus, 1, 200, 10),
+        duration_secs: clampInt(durationSecs, 1, 120, 5),
         ramp_up_secs: 0,
       });
       setLoadSummary(res);
     } catch (e) {
-      setLoadErr(String(e));
+      setLoadErr(formatIpcError(e));
     } finally {
       setRunningLoad(false);
     }
@@ -110,28 +125,64 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
 
       <Tabs.Content value="runner" className="p-4 space-y-4">
         <div className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-[200px] flex-1">
-            <label className="mb-1 block text-[11px] text-fg-muted">Collection</label>
+          <div className="min-w-[180px] flex-1">
+            <label htmlFor={colId} className="mb-1 block text-[11px] text-fg-muted">
+              Collection
+            </label>
             <select
-              value={selectedSlug}
+              id={colId}
+              value={effectiveSlug}
               onChange={(e) => setSelectedSlug(e.target.value)}
               className="h-8 w-full rounded-[6px] border border-border-subtle bg-surface-2 px-2.5 text-xs text-fg-primary"
             >
-              {workspace.collections.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name} ({c.requests.length} requests)
-                </option>
-              ))}
+              {workspace.collections.length === 0 ? (
+                <option value="">No collections available</option>
+              ) : (
+                workspace.collections.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name} ({c.requests.length} requests)
+                  </option>
+                ))
+              )}
             </select>
           </div>
-          <div className="w-24">
-            <label className="mb-1 block text-[11px] text-fg-muted">Iterations</label>
+          <div className="w-40">
+            <label htmlFor={folderId} className="mb-1 block text-[11px] text-fg-muted">
+              Folder Filter (optional)
+            </label>
             <Input
+              id={folderId}
+              value={folderFilter}
+              onChange={(e) => setFolderFilter(e.target.value)}
+              placeholder="e.g. auth"
+              className="font-mono"
+            />
+          </div>
+          <div className="w-20">
+            <label htmlFor={iterId} className="mb-1 block text-[11px] text-fg-muted">
+              Iterations
+            </label>
+            <Input
+              id={iterId}
               type="number"
               min={1}
               max={100}
               value={iterations}
-              onChange={(e) => setIterations(Number(e.target.value))}
+              onChange={(e) => setIterations(clampInt(e.target.value, 1, 100, 1))}
+              className="tabular-nums font-mono"
+            />
+          </div>
+          <div className="w-24">
+            <label htmlFor={delayId} className="mb-1 block text-[11px] text-fg-muted">
+              Delay (ms)
+            </label>
+            <Input
+              id={delayId}
+              type="number"
+              min={0}
+              max={60000}
+              value={delayMs}
+              onChange={(e) => setDelayMs(clampInt(e.target.value, 0, 60000, 0))}
               className="tabular-nums font-mono"
             />
           </div>
@@ -147,16 +198,19 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
           <Button
             variant="primary"
             size="md"
-            disabled={runningCol || !selectedSlug}
+            disabled={runningCol || !effectiveSlug}
             onClick={() => void runCollection()}
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
+            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             {runningCol ? "Running..." : "Run Collection"}
           </Button>
         </div>
 
         {runnerErr && (
-          <div className="rounded-[8px] border border-danger/35 bg-danger/10 p-3 font-mono text-xs text-danger">
+          <div
+            role="alert"
+            className="rounded-[8px] border border-danger/35 bg-danger/10 p-3 font-mono text-xs text-danger"
+          >
             {runnerErr}
           </div>
         )}
@@ -180,16 +234,20 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
         <div className="rounded-[10px] border border-border-subtle bg-surface-1 divide-y divide-border-subtle overflow-hidden">
           {stepsToRender.length === 0 ? (
             <p className="p-6 text-center text-xs text-fg-muted">
-              Select a collection and click <strong>Run Collection</strong> to execute all steps with chained variables and assertions.
+              Select a collection (and optional folder) and click <strong>Run Collection</strong> to
+              execute all steps with chained variables and assertions.
             </p>
           ) : (
             stepsToRender.map((step, i) => (
-              <div key={i} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+              <div
+                key={`${step.iteration}-${step.request_id}-${i}`}
+                className="flex items-center justify-between px-3.5 py-2.5 text-xs"
+              >
                 <div className="flex items-center gap-2">
                   {step.passed ? (
-                    <CheckCircle2 className="h-4 w-4 text-success" />
+                    <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-danger" />
+                    <XCircle className="h-4 w-4 text-danger" aria-hidden="true" />
                   )}
                   <span className="font-mono text-[11px] text-fg-muted tabular-nums">
                     #{step.iteration}
@@ -210,15 +268,18 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
       <Tabs.Content value="load" className="p-4 space-y-4">
         <div className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-accent" />
+            <Flame className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="font-display text-sm font-semibold text-fg-primary">
               Native Multi-Threaded Load Generator (HDR Histogram)
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-[90px_1fr_90px_90px_auto] gap-2 items-end">
             <div>
-              <label className="mb-1 block text-[11px] text-fg-muted">Method</label>
+              <label htmlFor={methodId} className="mb-1 block text-[11px] text-fg-muted">
+                Method
+              </label>
               <select
+                id={methodId}
                 value={loadMethod}
                 onChange={(e) => setLoadMethod(e.target.value as HttpMethod)}
                 className="h-8 w-full rounded-[6px] border border-border-subtle bg-surface-2 px-2 font-mono text-xs text-fg-primary"
@@ -226,36 +287,47 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
                 <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
                 <option value="DELETE">DELETE</option>
+                <option value="HEAD">HEAD</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-fg-muted">Target URL</label>
+              <label htmlFor={urlId} className="mb-1 block text-[11px] text-fg-muted">
+                Target URL
+              </label>
               <Input
+                id={urlId}
                 value={loadUrl}
                 onChange={(e) => setLoadUrl(e.target.value)}
                 className="font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-fg-muted">Virtual Users</label>
+              <label htmlFor={vusId} className="mb-1 block text-[11px] text-fg-muted">
+                Virtual Users
+              </label>
               <Input
+                id={vusId}
                 type="number"
                 min={1}
                 max={200}
                 value={vus}
-                onChange={(e) => setVus(Number(e.target.value))}
+                onChange={(e) => setVus(clampInt(e.target.value, 1, 200, 10))}
                 className="font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-fg-muted">Duration (s)</label>
+              <label htmlFor={durId} className="mb-1 block text-[11px] text-fg-muted">
+                Duration (s)
+              </label>
               <Input
+                id={durId}
                 type="number"
                 min={1}
                 max={120}
                 value={durationSecs}
-                onChange={(e) => setDurationSecs(Number(e.target.value))}
+                onChange={(e) => setDurationSecs(clampInt(e.target.value, 1, 120, 5))}
                 className="font-mono tabular-nums"
               />
             </div>
@@ -265,12 +337,14 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
               disabled={runningLoad}
               onClick={() => void executeLoadTest()}
             >
-              <Flame className="h-3.5 w-3.5" />
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               {runningLoad ? "Benchmarking..." : "Start Load Test"}
             </Button>
           </div>
           {loadErr && (
-            <p className="font-mono text-xs text-danger">{loadErr}</p>
+            <p role="alert" className="font-mono text-xs text-danger">
+              {loadErr}
+            </p>
           )}
         </div>
 

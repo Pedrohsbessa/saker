@@ -1,22 +1,25 @@
 // Kestrel Postman-compatible `pm.*` JavaScript runtime shim executed inside Boa Engine.
 (function initKestrelRuntime() {
-  const ctx = JSON.parse(globalThis.__KESTREL_INPUT_JSON__);
+  const _jsonParse = JSON.parse;
+  const _jsonStringify = JSON.stringify;
+  const ctx = _jsonParse(globalThis.__KESTREL_INPUT_JSON__);
+  delete globalThis.__KESTREL_INPUT_JSON__;
 
   const state = {
     tests: [],
     console: [],
-    env_mutations: {},
-    collection_mutations: {},
-    global_mutations: {},
-    local_mutations: {},
-    header_mutations: {},
+    env_mutations: Object.create(null),
+    collection_mutations: Object.create(null),
+    global_mutations: Object.create(null),
+    local_mutations: Object.create(null),
+    header_mutations: Object.create(null),
     url_override: null,
   };
 
-  const envMap = Object.assign({}, ctx.env_vars || {});
-  const colMap = Object.assign({}, ctx.collection_vars || {});
-  const globalMap = Object.assign({}, ctx.global_vars || {});
-  const localMap = Object.assign({}, ctx.local_vars || {});
+  const envMap = Object.assign(Object.create(null), ctx.env_vars || {});
+  const colMap = Object.assign(Object.create(null), ctx.collection_vars || {});
+  const globalMap = Object.assign(Object.create(null), ctx.global_vars || {});
+  const localMap = Object.assign(Object.create(null), ctx.local_vars || {});
 
   function stringifyArg(val) {
     if (val === undefined) return "undefined";
@@ -284,7 +287,7 @@
     return api;
   }
 
-  const reqHeaders = {};
+  const reqHeaders = Object.create(null);
   (ctx.request.headers || []).forEach(function (kv) {
     if (kv.enabled) reqHeaders[kv.key] = kv.value;
   });
@@ -449,7 +452,12 @@
     },
   };
 
-  globalThis.__KESTREL_COLLECT_RESULT__ = function () {
-    return JSON.stringify(state);
-  };
+  Object.defineProperty(globalThis, "__KESTREL_COLLECT_RESULT__", {
+    value: function () {
+      return _jsonStringify(state);
+    },
+    writable: false,
+    configurable: false,
+    enumerable: false,
+  });
 })();

@@ -12,9 +12,26 @@ use crate::error::Result;
 pub trait WorkspaceRepository: Send + Sync {
     async fn load_workspace(&self) -> Result<Workspace>;
     async fn save_collection(&self, collection: &Collection) -> Result<()>;
+    async fn delete_collection(&self, collection_slug: &str) -> Result<()>;
+    async fn create_folder(&self, collection_slug: &str, folder_path: &str) -> Result<()>;
+    async fn rename_folder(
+        &self,
+        collection_slug: &str,
+        old_folder_path: &str,
+        new_folder_path: &str,
+    ) -> Result<()>;
+    async fn delete_folder(&self, collection_slug: &str, folder_path: &str) -> Result<()>;
     async fn save_request(&self, collection_slug: &str, request: &SavedRequest) -> Result<String>;
+    async fn move_request(
+        &self,
+        from_collection: &str,
+        request_id: &str,
+        to_collection: &str,
+        to_folder: Option<String>,
+    ) -> Result<String>;
     async fn delete_request(&self, collection_slug: &str, request_id: &str) -> Result<()>;
     async fn save_environment(&self, env: &Environment) -> Result<()>;
+    async fn delete_environment(&self, env_name: &str) -> Result<()>;
     async fn set_active_environment(&self, env_name: Option<String>) -> Result<()>;
 }
 

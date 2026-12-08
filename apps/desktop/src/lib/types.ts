@@ -8,6 +8,11 @@ export type HttpMethod =
   | "OPTIONS"
   | "TRACE";
 
+export interface ErrorPayload {
+  code: string;
+  message: string;
+}
+
 export type ProtocolKind = "http" | "graphql" | "websocket" | "sse" | "grpc";
 
 export interface KeyValue {
@@ -247,6 +252,7 @@ export interface Collection {
   variables: Variable[];
   scripts: RequestScripts;
   requests: SavedRequest[];
+  folders: string[];
   slug: string;
 }
 

@@ -30,6 +30,7 @@ const sampleCollection: Collection = {
     { key: "region", value: "sa-east-1", enabled: true, secret: false },
   ],
   scripts: {},
+  folders: [],
   requests: [],
 };
 

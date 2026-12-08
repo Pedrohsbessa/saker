@@ -4,10 +4,9 @@
   "description": "Default capability for the Kestrel main studio window",
   "windows": ["main"],
   "permissions": [
-    "core:default",
     "core:event:default",
     "core:window:default",
     "core:app:default",
-    "dialog:default"
+    "dialog:allow-open"
   ]
 }

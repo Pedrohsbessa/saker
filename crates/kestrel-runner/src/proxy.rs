@@ -21,6 +21,7 @@ const MAX_STORED_CAPTURES: usize = 500;
 
 #[derive(Clone)]
 struct ProxyState {
+    local_addr: SocketAddr,
     target_base_url: Option<String>,
     http_client: reqwest::Client,
     loopback_client: reqwest::Client,
@@ -93,6 +94,7 @@ impl LocalProxyServer {
         let captures = Arc::new(RwLock::new(VecDeque::with_capacity(MAX_STORED_CAPTURES)));
 
         let state = ProxyState {
+            local_addr,
             target_base_url: config.target_base_url.clone(),
             http_client,
             loopback_client,
@@ -133,6 +135,21 @@ async fn handle_proxy_request(
         .map(|(k, v)| (k.to_string(), v.to_str().unwrap_or("<binary>").to_string()))
         .collect();
 
+    // Prevent infinite self-proxying loops (C6).
+    if req.headers().contains_key("x-kestrel-proxy-hop") {
+        return Response::builder()
+            .status(StatusCode::LOOP_DETECTED)
+            .header("content-type", "application/json")
+            .body(Body::from(
+                serde_json::json!({
+                    "error": "KESTREL_PROXY_LOOP_DETECTED",
+                    "message": "Request looped back into the Kestrel proxy listener"
+                })
+                .to_string(),
+            ))
+            .unwrap_or_else(|_| Response::new(Body::empty()));
+    }
+
     let target_url = match resolve_upstream_url(&req, state.target_base_url.as_deref()) {
         Ok(u) => u,
         Err(msg) => {
@@ -146,6 +163,20 @@ async fn handle_proxy_request(
                 .unwrap_or_else(|_| Response::new(Body::empty()));
         }
     };
+
+    if is_self_target(&target_url, state.local_addr) {
+        return Response::builder()
+            .status(StatusCode::LOOP_DETECTED)
+            .header("content-type", "application/json")
+            .body(Body::from(
+                serde_json::json!({
+                    "error": "KESTREL_PROXY_LOOP_DETECTED",
+                    "message": format!("Target URL '{target_url}' points to the proxy itself")
+                })
+                .to_string(),
+            ))
+            .unwrap_or_else(|_| Response::new(Body::empty()));
+    }
 
     let req_body_bytes = to_bytes(req.into_body(), MAX_CAPTURE_BODY_BYTES)
         .await
@@ -170,7 +201,9 @@ async fn handle_proxy_request(
             .unwrap_or_else(|_| Response::new(Body::empty()));
     };
 
-    let mut upstream_req = client.request(reqwest_method, &target_url);
+    let mut upstream_req = client
+        .request(reqwest_method, &target_url)
+        .header("x-kestrel-proxy-hop", "1");
     for (k, v) in &req_headers {
         if is_hop_by_hop(k) || k.eq_ignore_ascii_case("host") {
             continue;
@@ -196,7 +229,16 @@ async fn handle_proxy_request(
                 .collect();
             let resp_bytes = up_resp.bytes().await.unwrap_or_default();
             let resp_size = resp_bytes.len();
-            let resp_body_str = String::from_utf8_lossy(&resp_bytes).to_string();
+            // Cap captured body preview stored in memory & sent over IPC to MAX_CAPTURE_BODY_BYTES.
+            let resp_body_str = if resp_bytes.len() > MAX_CAPTURE_BODY_BYTES {
+                format!(
+                    "{}\n... [truncated {} bytes]",
+                    String::from_utf8_lossy(&resp_bytes[..MAX_CAPTURE_BODY_BYTES]),
+                    resp_bytes.len() - MAX_CAPTURE_BODY_BYTES
+                )
+            } else {
+                String::from_utf8_lossy(&resp_bytes).to_string()
+            };
             let duration_ms = start.elapsed().as_millis() as u64;
 
             let exchange = CapturedExchange {
@@ -285,6 +327,21 @@ fn resolve_upstream_url(
     }
 
     Err("No upstream target URL found (set HTTP_PROXY or configure target_base_url)".into())
+}
+
+fn is_self_target(target_url: &str, local_addr: SocketAddr) -> bool {
+    let Ok(parsed) = Url::parse(target_url) else {
+        return false;
+    };
+    let port = parsed.port_or_known_default().unwrap_or(0);
+    if port != local_addr.port() {
+        return false;
+    }
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]")
+        || host == local_addr.ip().to_string()
 }
 
 fn is_hop_by_hop(header: &str) -> bool {

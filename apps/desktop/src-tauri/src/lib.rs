@@ -1,8 +1,11 @@
+#![forbid(unsafe_code)]
+
 mod commands;
 mod state;
 
 use state::AppState;
 use tauri::{Emitter, Manager};
+use tokio::sync::broadcast::error::RecvError;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -10,30 +13,49 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .setup(|app| {
-            // Bridge realtime WebSocket & SSE broadcast hubs to Tauri frontend events.
+            // Bridge realtime WebSocket, SSE & gRPC broadcast hubs to Tauri frontend events.
+            // Explicitly survive `RecvError::Lagged` so burst traffic never breaks live UI streams.
             let state = app.state::<AppState>();
 
             let mut ws_rx = state.ws_hub.subscribe();
             let ws_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                while let Ok(ev) = ws_rx.recv().await {
-                    let _ = ws_handle.emit("kestrel://ws-event", &ev);
+                loop {
+                    match ws_rx.recv().await {
+                        Ok(ev) => {
+                            let _ = ws_handle.emit("kestrel://ws-event", &ev);
+                        }
+                        Err(RecvError::Lagged(_)) => continue,
+                        Err(RecvError::Closed) => break,
+                    }
                 }
             });
 
             let mut sse_rx = state.sse_hub.subscribe();
             let sse_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                while let Ok(ev) = sse_rx.recv().await {
-                    let _ = sse_handle.emit("kestrel://sse-event", &ev);
+                loop {
+                    match sse_rx.recv().await {
+                        Ok(ev) => {
+                            let _ = sse_handle.emit("kestrel://sse-event", &ev);
+                        }
+                        Err(RecvError::Lagged(_)) => continue,
+                        Err(RecvError::Closed) => break,
+                    }
                 }
             });
 
             let mut grpc_rx = state.grpc_hub.subscribe();
             let grpc_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                while let Ok(ev) = grpc_rx.recv().await {
-                    let _ = grpc_handle.emit("kestrel://grpc-event", &ev);
+                loop {
+                    match grpc_rx.recv().await {
+                        Ok(ev) => {
+                            let _ = grpc_handle.emit("kestrel://grpc-event", &ev);
+                        }
+                        Err(RecvError::Lagged(_)) => continue,
+                        Err(RecvError::Closed) => break,
+                    }
                 }
             });
 
@@ -44,10 +66,17 @@ pub fn run() {
             commands::workspace_open_default,
             commands::workspace_init,
             commands::workspace_save_collection,
+            commands::workspace_delete_collection,
+            commands::workspace_create_folder,
+            commands::workspace_rename_folder,
+            commands::workspace_delete_folder,
             commands::workspace_save_request,
+            commands::workspace_move_request,
             commands::workspace_delete_request,
             commands::workspace_save_environment,
+            commands::workspace_delete_environment,
             commands::workspace_set_active_env,
+            commands::open_external_url,
             commands::vault_status,
             commands::vault_unlock,
             commands::vault_lock,

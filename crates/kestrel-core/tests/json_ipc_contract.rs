@@ -28,6 +28,7 @@ fn json_ipc_always_serializes_empty_collections_as_arrays_and_objects() {
                 variables: Vec::new(),
                 scripts: Default::default(),
                 requests: vec![starter_req],
+                folders: Vec::new(),
                 slug: "getting-started".into(),
             },
             Collection {
@@ -39,6 +40,7 @@ fn json_ipc_always_serializes_empty_collections_as_arrays_and_objects() {
                 variables: Vec::new(),
                 scripts: Default::default(),
                 requests: Vec::new(),
+                folders: Vec::new(),
                 slug: "empty-col".into(),
             },
         ],
@@ -54,9 +56,10 @@ fn json_ipc_always_serializes_empty_collections_as_arrays_and_objects() {
         json["manifest"]["globals"]
     );
 
-    // Collection.variables & Collection.requests
+    // Collection.variables, Collection.requests & Collection.folders
     assert!(json["collections"][0]["variables"].is_array());
     assert!(json["collections"][1]["requests"].is_array());
+    assert!(json["collections"][0]["folders"].is_array());
 
     // SavedRequest.tags, SavedRequest.assertions, HttpRequestSpec.query & headers
     let req_json = &json["collections"][0]["requests"][0];

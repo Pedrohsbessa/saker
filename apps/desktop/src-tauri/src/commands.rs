@@ -17,7 +17,8 @@ use kestrel_core::error::{ErrorPayload, KestrelError};
 use kestrel_core::interpolation::VariableScope;
 use kestrel_core::ports::{HistoryStore, SecretVault, WorkspaceRepository};
 use kestrel_grpc::{inspect_proto_file, reflect_services};
-use kestrel_http::refresh_oauth2_token;
+use kestrel_http::{refresh_oauth2_token, validate_external_browser_url};
+use tokio::sync::broadcast::error::RecvError;
 use kestrel_import::{
     export_postman_collection, generate_snippet, import_openapi, import_postman_collection,
     import_postman_environment, parse_curl, CodegenTarget,
@@ -173,6 +174,98 @@ pub async fn workspace_save_collection(
 }
 
 #[tauri::command]
+pub async fn workspace_delete_collection(
+    collection_slug: String,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .delete_collection(&collection_slug)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn workspace_create_folder(
+    collection_slug: String,
+    folder_path: String,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .create_folder(&collection_slug, &folder_path)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn workspace_rename_folder(
+    collection_slug: String,
+    old_folder_path: String,
+    new_folder_path: String,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .rename_folder(&collection_slug, &old_folder_path, &new_folder_path)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn workspace_delete_folder(
+    collection_slug: String,
+    folder_path: String,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .delete_folder(&collection_slug, &folder_path)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn workspace_move_request(
+    from_collection: String,
+    request_id: String,
+    to_collection: String,
+    to_folder: Option<String>,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .move_request(&from_collection, &request_id, &to_collection, to_folder)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
 pub async fn workspace_save_request(
     collection_slug: String,
     request: SavedRequest,
@@ -223,6 +316,48 @@ pub async fn workspace_save_environment(
         .await
         .map_err(err_payload)?;
     active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn workspace_delete_environment(
+    env_name: String,
+    state: State<'_, AppState>,
+) -> IpcResult<Workspace> {
+    let guard = state.workspace.lock().await;
+    let active = guard
+        .as_ref()
+        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+    active
+        .repo
+        .delete_environment(&env_name)
+        .await
+        .map_err(err_payload)?;
+    active.repo.load_workspace().await.map_err(err_payload)
+}
+
+#[tauri::command]
+pub async fn open_external_url(url: String) -> IpcResult<()> {
+    let safe_url = validate_external_browser_url(&url).map_err(err_payload)?;
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(&safe_url).status();
+    #[cfg(target_os = "linux")]
+    let status = std::process::Command::new("xdg-open")
+        .arg(&safe_url)
+        .status();
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", &safe_url])
+        .status();
+
+    match status {
+        Ok(s) if s.success() => Ok(()),
+        Ok(s) => Err(err_payload(KestrelError::Http(format!(
+            "system browser launcher exited with status {s}"
+        )))),
+        Err(e) => Err(err_payload(KestrelError::Http(format!(
+            "failed launching system browser: {e}"
+        )))),
+    }
 }
 
 #[tauri::command]
@@ -390,10 +525,50 @@ pub async fn http_execute(
     .await
     .map_err(err_payload)?;
 
-    // Record redacted history entry when a workspace is open
+    // Record redacted history entry & persist non-secret pm.environment.set() updates
     {
         let guard = state.workspace.lock().await;
         if let Some(active) = guard.as_ref() {
+            if !outcome.env_updates.is_empty() {
+                if let Ok(ws) = active.repo.load_workspace().await {
+                    let target_env_name = args
+                        .environment_name
+                        .clone()
+                        .or(ws.manifest.active_environment.clone());
+                    if let Some(env_name) = target_env_name {
+                        if let Some(mut env) =
+                            ws.environments.into_iter().find(|e| e.name == env_name)
+                        {
+                            for (k, v_opt) in &outcome.env_updates {
+                                match v_opt {
+                                    Some(val) => {
+                                        if let Some(existing) =
+                                            env.variables.iter_mut().find(|v| v.key == *k)
+                                        {
+                                            if !existing.secret {
+                                                existing.value = val.clone();
+                                                existing.enabled = true;
+                                            }
+                                        } else {
+                                            env.variables.push(
+                                                kestrel_core::domain::Variable::new(
+                                                    k.clone(),
+                                                    val.clone(),
+                                                ),
+                                            );
+                                        }
+                                    }
+                                    None => {
+                                        env.variables.retain(|v| v.key != *k);
+                                    }
+                                }
+                            }
+                            let _ = active.repo.save_environment(&env).await;
+                        }
+                    }
+                }
+            }
+
             let preview_raw: String = outcome.response.body_text.chars().take(8192).collect();
             let entry = HistoryEntry {
                 id: Uuid::new_v4().to_string(),
@@ -610,8 +785,14 @@ pub async fn mock_start(
     let base_url = handle.base_url();
     let mut rx = handle.subscribe_hits();
     tokio::spawn(async move {
-        while let Ok(hit) = rx.recv().await {
-            let _ = app.emit("kestrel://mock-hit", &hit);
+        loop {
+            match rx.recv().await {
+                Ok(hit) => {
+                    let _ = app.emit("kestrel://mock-hit", &hit);
+                }
+                Err(RecvError::Lagged(_)) => continue,
+                Err(RecvError::Closed) => break,
+            }
         }
     });
     *guard = Some(handle);
@@ -832,8 +1013,14 @@ pub async fn proxy_start(
     let target_base_url = handle.target_base_url.clone();
     let mut rx = handle.subscribe_captures();
     tokio::spawn(async move {
-        while let Ok(cap) = rx.recv().await {
-            let _ = app.emit("kestrel://proxy-capture", &cap);
+        loop {
+            match rx.recv().await {
+                Ok(cap) => {
+                    let _ = app.emit("kestrel://proxy-capture", &cap);
+                }
+                Err(RecvError::Lagged(_)) => continue,
+                Err(RecvError::Closed) => break,
+            }
         }
     });
     *guard = Some(handle);

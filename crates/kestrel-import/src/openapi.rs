@@ -116,6 +116,7 @@ pub fn import_openapi(raw: &str) -> Result<Collection> {
         variables: vec![Variable::new("base_url", server_url)],
         scripts: Default::default(),
         requests,
+        folders: Vec::new(),
     })
 }
 

@@ -10,4 +10,7 @@ pub mod client;
 pub mod oauth_pkce;
 
 pub use client::ReqwestHttpExecutor;
-pub use oauth_pkce::{generate_pkce_pair, refresh_oauth2_token, OAuth2PkceManager, PkcePair};
+pub use oauth_pkce::{
+    generate_pkce_pair, refresh_oauth2_token, validate_external_browser_url, OAuth2PkceManager,
+    PkcePair,
+};

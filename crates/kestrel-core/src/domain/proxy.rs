@@ -55,7 +55,20 @@ impl CapturedExchange {
                     "host" | "content-length" | "connection" | "proxy-connection"
                 )
             })
-            .map(|(k, v)| KeyValue::new(k.clone(), v.clone()))
+            .map(|(k, v)| {
+                let lower = k.to_ascii_lowercase();
+                if matches!(
+                    lower.as_str(),
+                    "authorization" | "proxy-authorization" | "cookie" | "x-api-key"
+                ) {
+                    KeyValue::new(
+                        k.clone(),
+                        format!("{{{{redacted_{}}}}}", lower.replace('-', "_")),
+                    )
+                } else {
+                    KeyValue::new(k.clone(), v.clone())
+                }
+            })
             .collect();
 
         let is_json = self.request_headers.iter().any(|(k, v)| {

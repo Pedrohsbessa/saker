@@ -1,10 +1,29 @@
 import { ArrowUpRight, BookmarkPlus, Power, Search, Shield, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
+import { clampInt, formatIpcError, generateId } from "../lib/formatError";
 import { kestrelIpc } from "../lib/ipc";
-import type { CapturedExchange, ProxyStatusDto, SavedRequest, Workspace } from "../lib/types";
+import type {
+  CapturedExchange,
+  HttpMethod,
+  ProxyStatusDto,
+  SavedRequest,
+  Workspace,
+} from "../lib/types";
 import { CodeEditor } from "./CodeEditor";
 import { Button, Input, MethodBadge, StatusBadge, Tabs } from "./ui/primitives";
+
+const ALLOWED_METHODS: readonly HttpMethod[] = [
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+  "OPTIONS",
+  "TRACE",
+];
 
 interface ProxyInterceptorPanelProps {
   workspace: Workspace;
@@ -30,20 +49,29 @@ export function ProxyInterceptorPanel({
   const [saveColSlug, setSaveColSlug] = useState(workspace.collections[0]?.slug ?? "captured");
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const portId = useId();
+  const targetId = useId();
+
+  const effectiveSaveCol = useMemo(() => {
+    if (workspace.collections.some((c) => c.slug === saveColSlug)) {
+      return saveColSlug;
+    }
+    return workspace.collections[0]?.slug ?? "captured";
+  }, [workspace.collections, saveColSlug]);
 
   useEffect(() => {
-    void kestrelIpc.proxyStatus().then(setStatus);
-    void kestrelIpc.proxyListCaptures().then(setCaptures);
-    let unlisten: (() => void) | undefined;
-    void kestrelIpc
-      .onProxyCapture((cap) => {
-        setCaptures((prev) => [cap, ...prev].slice(0, 500));
-      })
-      .then((fn) => {
-        unlisten = fn;
-      });
-    return () => unlisten?.();
+    void kestrelIpc.proxyStatus().then(setStatus).catch(() => {});
+    void kestrelIpc.proxyListCaptures().then(setCaptures).catch(() => {});
+    return () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    };
   }, []);
+
+  const onProxyCapture = useCallback((cap: CapturedExchange) => {
+    setCaptures((prev) => [cap, ...prev].slice(0, 500));
+  }, []);
+  useTauriEvent(kestrelIpc.onProxyCapture, onProxyCapture);
 
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -70,36 +98,43 @@ export function ProxyInterceptorPanel({
       } else {
         const s = await kestrelIpc.proxyStart({
           host: "127.0.0.1",
-          port,
+          port: clampInt(port, 1024, 65535, 8888),
           target_base_url: targetBaseUrl.trim() ? targetBaseUrl.trim() : null,
         });
         setStatus(s);
       }
     } catch (e) {
-      setErr(String(e));
+      setErr(formatIpcError(e));
     }
   };
 
   const clearAll = async () => {
-    await kestrelIpc.proxyClearCaptures();
-    setCaptures([]);
-    setSelectedId(null);
+    setErr(null);
+    try {
+      await kestrelIpc.proxyClearCaptures();
+      setCaptures([]);
+      setSelectedId(null);
+    } catch (e) {
+      setErr(formatIpcError(e));
+    }
   };
 
   const saveSelectedToCollection = async (cap: CapturedExchange) => {
     setErr(null);
     try {
-      const ws = await kestrelIpc.proxySaveCapture(cap, saveColSlug || "captured");
+      const ws = await kestrelIpc.proxySaveCapture(cap, effectiveSaveCol || "captured");
       onWorkspaceUpdated(ws);
-      setNotice(`Saved '${cap.method} ${cap.url}' to collection '${saveColSlug}'`);
-      setTimeout(() => setNotice(null), 2500);
+      setNotice(`Saved '${cap.method} ${cap.url}' to collection '${effectiveSaveCol}'`);
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => setNotice(null), 2500);
     } catch (e) {
-      setErr(String(e));
+      setErr(formatIpcError(e));
     }
   };
 
   const openCaptureInStudio = (cap: CapturedExchange) => {
-    const headers = cap.request_headers
+    const reqHeaders = cap.request_headers ?? [];
+    const headers = reqHeaders
       .filter(
         ([k]) =>
           !["host", "content-length", "connection", "proxy-connection"].includes(k.toLowerCase())
@@ -107,19 +142,24 @@ export function ProxyInterceptorPanel({
       .map(([key, value]) => ({ key, value, enabled: true }));
 
     const isJson =
-      cap.request_headers.some(
+      reqHeaders.some(
         ([k, v]) => k.toLowerCase() === "content-type" && v.toLowerCase().includes("json")
       ) || cap.request_body.trimStart().startsWith("{");
 
+    const upperMethod = cap.method.toUpperCase();
+    const safeMethod: HttpMethod = ALLOWED_METHODS.includes(upperMethod as HttpMethod)
+      ? (upperMethod as HttpMethod)
+      : "GET";
+
     const req: SavedRequest = {
       version: 1,
-      id: crypto.randomUUID(),
-      name: `${cap.method} ${cap.url.replace(/^https?:\/\/[^/]+/, "") || "/"}`,
+      id: generateId("cap"),
+      name: `${safeMethod} ${cap.url.replace(/^https?:\/\/[^/]+/, "") || "/"}`,
       protocol: "http",
       tags: ["captured"],
       sort_order: 99,
       http: {
-        method: cap.method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS",
+        method: safeMethod,
         url: cap.url,
         query: [],
         headers,
@@ -148,7 +188,7 @@ export function ProxyInterceptorPanel({
       {/* Control Header */}
       <div className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-wrap items-end justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5">
-          <Shield className="h-4 w-4 text-accent" />
+          <Shield className="h-4 w-4 text-accent" aria-hidden="true" />
           <div>
             <h2 className="font-display text-sm font-semibold text-fg-primary">
               HTTP Proxy Interceptor
@@ -166,27 +206,31 @@ export function ProxyInterceptorPanel({
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <label className="mb-1 block text-[10px] text-fg-muted">Port</label>
+            <label htmlFor={portId} className="mb-1 block text-[10px] text-fg-muted">
+              Port
+            </label>
             <Input
+              id={portId}
               type="number"
+              min={1024}
+              max={65535}
               value={port}
               disabled={status.running}
-              onChange={(e) => setPort(Number(e.target.value))}
+              onChange={(e) => setPort(clampInt(e.target.value, 1024, 65535, 8888))}
               className="w-20 font-mono tabular-nums"
-              aria-label="Proxy port"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-fg-muted">
+            <label htmlFor={targetId} className="mb-1 block text-[10px] text-fg-muted">
               Reverse Target (optional — blank for HTTP_PROXY)
             </label>
             <Input
+              id={targetId}
               value={targetBaseUrl}
               disabled={status.running}
               onChange={(e) => setTargetBaseUrl(e.target.value)}
               placeholder="http://127.0.0.1:4010"
               className="w-56 font-mono"
-              aria-label="Reverse proxy target base URL"
             />
           </div>
           <Button
@@ -194,19 +238,25 @@ export function ProxyInterceptorPanel({
             size="md"
             onClick={() => void toggleProxy()}
           >
-            <Power className="h-3.5 w-3.5" />
+            <Power className="h-3.5 w-3.5" aria-hidden="true" />
             {status.running ? "Stop Proxy" : "Start Proxy"}
           </Button>
         </div>
       </div>
 
       {err && (
-        <div role="alert" className="rounded-[8px] border border-danger/35 bg-danger/10 p-2.5 font-mono text-xs text-danger shrink-0">
+        <div
+          role="alert"
+          className="rounded-[8px] border border-danger/35 bg-danger/10 p-2.5 font-mono text-xs text-danger shrink-0"
+        >
           {err}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-[8px] border border-success/35 bg-success/10 p-2.5 text-xs text-success shrink-0">
+        <div
+          role="status"
+          className="rounded-[8px] border border-success/35 bg-success/10 p-2.5 text-xs text-success shrink-0"
+        >
           {notice}
         </div>
       )}
@@ -214,8 +264,8 @@ export function ProxyInterceptorPanel({
       {/* Split Capture List + Exchange Inspector */}
       <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-[360px_1fr] gap-4">
         <div className="flex flex-col rounded-[10px] border border-border-subtle bg-surface-1 overflow-hidden min-h-0">
-          <div className="flex items-center gap-1.5 border-b border-border-subtle bg-surface-2 p-2">
-            <Search className="h-3.5 w-3.5 text-fg-muted shrink-0" />
+          <div className="flex items-center gap-1.5 border-b border-border-subtle bg-surface-2 p-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
+            <Search className="h-3.5 w-3.5 text-fg-muted shrink-0" aria-hidden="true" />
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -223,8 +273,14 @@ export function ProxyInterceptorPanel({
               aria-label="Filter captured requests"
               className="flex-1 bg-transparent text-xs text-fg-primary placeholder:text-fg-muted focus:outline-none"
             />
-            <Button size="icon" variant="ghost" onClick={() => void clearAll()} title="Clear captures">
-              <Trash2 className="h-3.5 w-3.5" />
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => void clearAll()}
+              title="Clear captures"
+              aria-label="Clear captured exchanges"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
           <div className="flex-1 overflow-auto divide-y divide-border-subtle">
@@ -264,7 +320,8 @@ export function ProxyInterceptorPanel({
         <div className="flex flex-col rounded-[10px] border border-border-subtle bg-surface-1 overflow-hidden min-h-0">
           {!selected ? (
             <div className="flex flex-1 items-center justify-center p-6 text-xs text-fg-muted">
-              Select a captured request to inspect headers, payload, response, or save it to a collection.
+              Select a captured request to inspect headers, payload, response, or save it to a
+              collection.
             </div>
           ) : (
             <>
@@ -276,23 +333,27 @@ export function ProxyInterceptorPanel({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <select
-                    value={saveColSlug}
+                    value={effectiveSaveCol}
                     onChange={(e) => setSaveColSlug(e.target.value)}
                     aria-label="Target collection for captured request"
                     className="h-7 rounded-[5px] border border-border-subtle bg-surface-1 px-2 text-xs text-fg-primary"
                   >
-                    {workspace.collections.map((c) => (
-                      <option key={c.id} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {workspace.collections.length === 0 ? (
+                      <option value="captured">captured (auto-create)</option>
+                    ) : (
+                      workspace.collections.map((c) => (
+                        <option key={c.id} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                   <Button
                     size="xs"
                     variant="secondary"
                     onClick={() => void saveSelectedToCollection(selected)}
                   >
-                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
                     Save to Collection
                   </Button>
                   <Button
@@ -300,7 +361,7 @@ export function ProxyInterceptorPanel({
                     variant="primary"
                     onClick={() => openCaptureInStudio(selected)}
                   >
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     Replay in Studio
                   </Button>
                 </div>
@@ -310,10 +371,13 @@ export function ProxyInterceptorPanel({
                 <Tabs.List className="bg-surface-1">
                   <Tabs.Trigger value="response">Response Body</Tabs.Trigger>
                   <Tabs.Trigger value="request">Request Body</Tabs.Trigger>
-                  <Tabs.Trigger value="req-headers" badge={selected.request_headers.length}>
+                  <Tabs.Trigger value="req-headers" badge={(selected.request_headers ?? []).length}>
                     Req Headers
                   </Tabs.Trigger>
-                  <Tabs.Trigger value="resp-headers" badge={selected.response_headers.length}>
+                  <Tabs.Trigger
+                    value="resp-headers"
+                    badge={(selected.response_headers ?? []).length}
+                  >
                     Resp Headers
                   </Tabs.Trigger>
                 </Tabs.List>
@@ -343,11 +407,11 @@ export function ProxyInterceptorPanel({
                 </Tabs.Content>
 
                 <Tabs.Content value="req-headers" className="p-3">
-                  <HeaderList headers={selected.request_headers} />
+                  <HeaderList headers={selected.request_headers ?? []} />
                 </Tabs.Content>
 
                 <Tabs.Content value="resp-headers" className="p-3">
-                  <HeaderList headers={selected.response_headers} />
+                  <HeaderList headers={selected.response_headers ?? []} />
                 </Tabs.Content>
               </Tabs>
             </>
@@ -363,7 +427,7 @@ function HeaderList({ headers }: { headers: [string, string][] }) {
     <div className="rounded-[8px] border border-border-subtle overflow-hidden divide-y divide-border-subtle">
       {headers.map(([k, v], i) => (
         <div
-          key={i}
+          key={`${k}-${i}`}
           className="grid grid-cols-[180px_1fr] gap-2 bg-surface-2/50 px-3 py-1.5 font-mono text-xs"
         >
           <span className="font-medium text-fg-secondary truncate">{k}</span>
