@@ -8,9 +8,6 @@
   <p>
     <strong>English</strong> · <a href="README.pt-BR.md">Português (BR)</a>
   </p>
-  <p>
-    <sub><em>Formerly Kestrel — renamed to <strong>Saker</strong> to avoid naming collisions with ASP.NET Core's web server.</em></sub>
-  </p>
   <br />
   <img src="docs/saker-banner-en.png" alt="Saker — Local-First API Studio in Rust" width="100%" />
 </div>

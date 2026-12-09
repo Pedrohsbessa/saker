@@ -8,9 +8,6 @@
   <p>
     <a href="README.md">English</a> · <strong>Português (BR)</strong>
   </p>
-  <p>
-    <sub><em>Anteriormente Kestrel — renomeado para <strong>Saker</strong> após feedback da comunidade para evitar confusão com o servidor web do ASP.NET Core.</em></sub>
-  </p>
   <br />
   <img src="docs/saker-banner-pt-br.png" alt="Saker — Estúdio de APIs Local-First em Rust" width="100%" />
 </div>
@@ -536,9 +533,9 @@ saker/
 1. Atualize a versão em `Cargo.toml`, `apps/desktop/package.json` e `apps/desktop/src-tauri/tauri.conf.json`.
 2. Faça o commit na `main` e envie uma tag semver:
    ```bash
-   git tag v0.1.0
+   git tag -a v0.2.1 -m "Saker v0.2.1"
    git push origin main
-   git push origin v0.1.0
+   git push origin v0.2.1
    ```
 3. O workflow [Release Installers](.github/workflows/release.yml) executará automaticamente:
    - Gate de qualidade (`npm test`, `vite build`, `cargo clippy -D warnings`, `cargo test --workspace`);
