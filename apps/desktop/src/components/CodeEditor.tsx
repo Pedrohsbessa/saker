@@ -60,7 +60,7 @@ export interface CodeEditorProps {
 
 const refreshVariablesEffect = StateEffect.define<null>();
 
-const kestrelHighlightStyle = HighlightStyle.define([
+const sakerHighlightStyle = HighlightStyle.define([
   { tag: tags.propertyName, color: "var(--cm-prop)" },
   { tag: tags.string, color: "var(--cm-str)" },
   { tag: tags.number, color: "var(--cm-num)" },
@@ -72,7 +72,7 @@ const kestrelHighlightStyle = HighlightStyle.define([
   { tag: tags.punctuation, color: "var(--cm-punct)" },
 ]);
 
-const kestrelEditorTheme = EditorView.theme({
+const sakerEditorTheme = EditorView.theme({
   "&": {
     backgroundColor: "var(--bg-surface-1)",
     color: "var(--fg-primary)",
@@ -146,12 +146,12 @@ function createVariableHighlighter(
       const key = (match[1] ?? "").trim();
       const entry = variablesRef.current.get(key);
       if (entry?.isSecret) {
-        return Decoration.mark({ class: "cm-kestrel-var-secret" });
+        return Decoration.mark({ class: "cm-saker-var-secret" });
       }
       if (entry || key.startsWith("$env:")) {
-        return Decoration.mark({ class: "cm-kestrel-var-resolved" });
+        return Decoration.mark({ class: "cm-saker-var-resolved" });
       }
-      return Decoration.mark({ class: "cm-kestrel-var-unresolved" });
+      return Decoration.mark({ class: "cm-saker-var-unresolved" });
     },
   });
 
@@ -204,7 +204,7 @@ function createVariableHover(
             body.className = "opacity-80 break-all";
             body.textContent = entry
               ? entry.isSecret
-                ? "Encrypted in .kestrel.vault (redacted)"
+                ? "Encrypted in .saker.vault (redacted)"
                 : entry.value
               : "Not defined in active environment, collection, globals, or vault.";
             dom.append(title, body);
@@ -311,9 +311,9 @@ export function CodeEditor({
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
-      syntaxHighlighting(kestrelHighlightStyle),
+      syntaxHighlighting(sakerHighlightStyle),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-      kestrelEditorTheme,
+      sakerEditorTheme,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       langCompartment.current.of(languageExtension(languageRef.current)),

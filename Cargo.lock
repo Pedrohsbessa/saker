@@ -2642,190 +2642,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kestrel-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "comfy-table",
- "kestrel-core",
- "kestrel-grpc",
- "kestrel-http",
- "kestrel-import",
- "kestrel-realtime",
- "kestrel-runner",
- "kestrel-script",
- "kestrel-storage",
- "owo-colors",
- "serde_json",
- "tokio",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "kestrel-core"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "indexmap 2.14.2",
- "rand 0.8.8",
- "regex",
- "serde",
- "serde_json",
- "similar",
- "thiserror 2.0.21",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-desktop"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "indexmap 2.14.2",
- "kestrel-core",
- "kestrel-grpc",
- "kestrel-http",
- "kestrel-import",
- "kestrel-realtime",
- "kestrel-runner",
- "kestrel-script",
- "kestrel-storage",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-grpc"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "futures-util",
- "http",
- "kestrel-core",
- "prost",
- "prost-reflect",
- "prost-types",
- "protox",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-stream",
- "tonic",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-http"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "axum 0.8.9",
- "base64 0.22.1",
- "chrono",
- "kestrel-core",
- "rand 0.8.8",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-import"
-version = "0.1.0"
-dependencies = [
- "indexmap 2.14.2",
- "kestrel-core",
- "kestrel-storage",
- "serde",
- "serde_json",
- "serde_yaml",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-realtime"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "futures-util",
- "http",
- "kestrel-core",
- "reqwest 0.12.28",
- "tokio",
- "tokio-tungstenite",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-runner"
-version = "0.1.0"
-dependencies = [
- "axum 0.8.9",
- "chrono",
- "csv",
- "hdrhistogram",
- "http",
- "indexmap 2.14.2",
- "kestrel-core",
- "kestrel-http",
- "kestrel-script",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tokio",
- "tower-http",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "kestrel-script"
-version = "0.1.0"
-dependencies = [
- "boa_engine",
- "chrono",
- "indexmap 2.14.2",
- "kestrel-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "kestrel-storage"
-version = "0.1.0"
-dependencies = [
- "aes-gcm",
- "argon2",
- "async-trait",
- "base64 0.22.1",
- "indexmap 2.14.2",
- "kestrel-core",
- "rand 0.8.8",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "toml 0.8.23",
- "uuid",
- "walkdir",
- "zeroize",
-]
-
-[[package]]
 name = "keyboard-types"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4320,6 +4136,190 @@ name = "ryu-js"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
+
+[[package]]
+name = "saker-cli"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "comfy-table",
+ "owo-colors",
+ "saker-core",
+ "saker-grpc",
+ "saker-http",
+ "saker-import",
+ "saker-realtime",
+ "saker-runner",
+ "saker-script",
+ "saker-storage",
+ "serde_json",
+ "tokio",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "saker-core"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "indexmap 2.14.2",
+ "rand 0.8.8",
+ "regex",
+ "serde",
+ "serde_json",
+ "similar",
+ "thiserror 2.0.21",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "saker-desktop"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "indexmap 2.14.2",
+ "saker-core",
+ "saker-grpc",
+ "saker-http",
+ "saker-import",
+ "saker-realtime",
+ "saker-runner",
+ "saker-script",
+ "saker-storage",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "saker-grpc"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "futures-util",
+ "http",
+ "prost",
+ "prost-reflect",
+ "prost-types",
+ "protox",
+ "saker-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-stream",
+ "tonic",
+ "uuid",
+]
+
+[[package]]
+name = "saker-http"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "axum 0.8.9",
+ "base64 0.22.1",
+ "chrono",
+ "rand 0.8.8",
+ "reqwest 0.12.28",
+ "saker-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "saker-import"
+version = "0.2.0"
+dependencies = [
+ "indexmap 2.14.2",
+ "saker-core",
+ "saker-storage",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "saker-realtime"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "futures-util",
+ "http",
+ "reqwest 0.12.28",
+ "saker-core",
+ "tokio",
+ "tokio-tungstenite",
+ "uuid",
+]
+
+[[package]]
+name = "saker-runner"
+version = "0.2.0"
+dependencies = [
+ "axum 0.8.9",
+ "chrono",
+ "csv",
+ "hdrhistogram",
+ "http",
+ "indexmap 2.14.2",
+ "reqwest 0.12.28",
+ "saker-core",
+ "saker-http",
+ "saker-script",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower-http",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "saker-script"
+version = "0.2.0"
+dependencies = [
+ "boa_engine",
+ "chrono",
+ "indexmap 2.14.2",
+ "saker-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "saker-storage"
+version = "0.2.0"
+dependencies = [
+ "aes-gcm",
+ "argon2",
+ "async-trait",
+ "base64 0.22.1",
+ "indexmap 2.14.2",
+ "rand 0.8.8",
+ "saker-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "toml 0.8.23",
+ "uuid",
+ "walkdir",
+ "zeroize",
+]
 
 [[package]]
 name = "same-file"

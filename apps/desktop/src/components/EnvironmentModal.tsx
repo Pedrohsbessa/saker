@@ -1,7 +1,7 @@
 import { Lock, Plus, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { formatIpcError } from "../lib/formatError";
-import { isTauriRuntime, kestrelIpc } from "../lib/ipc";
+import { isTauriRuntime, sakerIpc } from "../lib/ipc";
 import type { Environment, Variable, Workspace } from "../lib/types";
 import { Dialog } from "./ui/Dialog";
 import { Button, Input } from "./ui/primitives";
@@ -68,7 +68,7 @@ export function EnvironmentModal({
         variables: [{ key: "base_url", value: "http://127.0.0.1:4010", enabled: true, secret: false }],
       };
       const ws = isTauriRuntime()
-        ? await kestrelIpc.saveEnvironment(env)
+        ? await sakerIpc.saveEnvironment(env)
         : {
             ...workspace,
             environments: [...workspace.environments.filter((e) => e.name !== clean), env],
@@ -95,7 +95,7 @@ export function EnvironmentModal({
         variables: draftVars.filter((v) => v.key.trim().length > 0),
       };
       const ws = isTauriRuntime()
-        ? await kestrelIpc.saveEnvironment(updated)
+        ? await sakerIpc.saveEnvironment(updated)
         : {
             ...workspace,
             environments: workspace.environments.map((e) =>
@@ -116,7 +116,7 @@ export function EnvironmentModal({
     setErr(null);
     try {
       const ws = isTauriRuntime()
-        ? await kestrelIpc.deleteEnvironment(envName)
+        ? await sakerIpc.deleteEnvironment(envName)
         : {
             ...workspace,
             environments: workspace.environments.filter((e) => e.name !== envName),
@@ -226,7 +226,7 @@ export function EnvironmentModal({
                     Env: <span className="font-mono text-accent">{currentEnv.name}</span>
                   </h3>
                   <p className="mt-0.5 text-[11px] text-fg-muted leading-relaxed">
-                    Use <code className="font-mono">{"{{variable_name}}"}</code> in URLs, headers, and bodies. Secret-marked keys stay empty in Git and resolve from <code className="font-mono">.kestrel.vault</code>.
+                    Use <code className="font-mono">{"{{variable_name}}"}</code> in URLs, headers, and bodies. Secret-marked keys stay empty in Git and resolve from <code className="font-mono">.saker.vault</code>.
                   </p>
                 </div>
                 <Button size="sm" variant="secondary" onClick={addVarRow}>
@@ -283,7 +283,7 @@ export function EnvironmentModal({
                             )
                           )
                         }
-                        placeholder={v.secret ? "Stored in .kestrel.vault" : "https://api.example.com"}
+                        placeholder={v.secret ? "Stored in .saker.vault" : "https://api.example.com"}
                         className="h-7 font-mono text-xs"
                       />
                       <label className="flex items-center gap-1 text-[11px] text-fg-secondary cursor-pointer">

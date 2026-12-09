@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="apps/desktop/src/assets/kestrel-mark.png" alt="Kestrel Logo" width="88" height="88" />
-  <h1>Kestrel</h1>
+  <img src="apps/desktop/src/assets/saker-mark.png" alt="Saker Logo" width="88" height="88" />
+  <h1>Saker</h1>
   <p><strong>Estúdio de APIs Local-First, Git-Friendly e Nativo em Rust (substituto moderno para o Postman e Insomnia)</strong></p>
   <p>
     HTTP/REST · GraphQL · WebSocket · SSE · gRPC Dinâmico · OAuth 2.0 PKCE · Scripts <code>pm.*</code> · Mock Server · Proxy Interceptor · Load Testing · Vault AES-256-GCM
@@ -8,17 +8,20 @@
   <p>
     <a href="README.md">English</a> · <strong>Português (BR)</strong>
   </p>
+  <p>
+    <sub><em>Anteriormente Kestrel — renomeado para <strong>Saker</strong> após feedback da comunidade para evitar confusão com o servidor web do ASP.NET Core.</em></sub>
+  </p>
   <br />
-  <img src="docs/kestrel-linkedin-banner.png" alt="Kestrel — Estúdio de APIs Local-First em Rust" width="100%" />
+  <img src="docs/saker-banner-pt-br.png" alt="Saker — Estúdio de APIs Local-First em Rust" width="100%" />
 </div>
 
 ---
 
 ## Sumário
 
-1. [Por que Kestrel em vez do Postman?](#por-que-kestrel-em-vez-do-postman)
+1. [Por que Saker em vez do Postman?](#por-que-saker-em-vez-do-postman)
 2. [Download e Instalação (macOS, Windows e Linux)](#download-e-instalação-macos-windows-e-linux)
-3. [Guia do Desktop Studio (`Kestrel.app`)](#guia-do-desktop-studio-kestrelapp)
+3. [Guia do Desktop Studio (`Saker.app`)](#guia-do-desktop-studio-sakerapp)
    - [Workspaces Git-Friendly](#1-workspaces-git-friendly)
    - [Grupos (Coleções) e Pastas Aninhadas](#2-grupos-coleções-e-pastas-aninhadas)
    - [Requisições HTTP/REST e GraphQL](#3-requisições-httprest-e-graphql)
@@ -30,7 +33,7 @@
    - [Collection Runner, Load Testing e Diff Estrutural](#9-collection-runner-load-testing-e-diff-estrutural)
    - [Importação, Exportação e Geração de Código](#10-importação-exportação-e-geração-de-código)
    - [Atalhos de Teclado](#11-atalhos-de-teclado)
-4. [Guia Completo da CLI (`kestrel`)](#guia-completo-da-cli-kestrel)
+4. [Guia Completo da CLI (`saker`)](#guia-completo-da-cli-saker)
 5. [Integração com CI/CD (GitHub Actions + JUnit XML)](#integração-com-cicd-github-actions--junit-xml)
 6. [Estrutura de Arquivos Git-Friendly](#estrutura-de-arquivos-git-friendly)
 7. [Desenvolvimento Local, Testes e Laboratório Docker E2E](#desenvolvimento-local-testes-e-laboratório-docker-e2e)
@@ -39,13 +42,13 @@
 
 ---
 
-## Por que Kestrel em vez do Postman?
+## Por que Saker em vez do Postman?
 
-| Recurso | Postman | Kestrel |
+| Recurso | Postman | Saker |
 | :--- | :--- | :--- |
 | **Consumo de Memória** | Electron (~500 MB – 1,5 GB RAM) | **Rust nativo + Tauri v2 (~30–60 MB RAM)** |
 | **Armazenamento e Git** | Conta obrigatória, nuvem e JSON monolítico | **100% local-first**: 1 arquivo `.toml` por requisição — `git diff` limpo e revisão em PR |
-| **Segredos e Credenciais** | Sincronizados em nuvem / risco de vazamento | **Cofre local `.kestrel.vault`** (`AES-256-GCM` + `Argon2id`, permissão `0600`, `.gitignore` automático e redação em logs/JUnit) |
+| **Segredos e Credenciais** | Sincronizados em nuvem / risco de vazamento | **Cofre local `.saker.vault`** (`AES-256-GCM` + `Argon2id`, permissão `0600`, `.gitignore` automático e redação em logs/JUnit) |
 | **Testes e Scripts** | Exige JS até para checks simples | **Asserções declarativas zero-code** (Status, Latência, JSONPath, JSON Schema, Regex) **+ motor ES2023 puro em Rust (Boa)** compatível com `pm.*` |
 | **gRPC** | Configuração pesada / depende de `protoc` | **gRPC Server Reflection (`v1` e `v1alpha`)** + compilação `.proto` nativa (`protox`, **sem `protoc`**) + **Unary, Server, Client e Bidi Streaming** |
 | **OAuth 2.0 e Proxy** | Proxy limitado / OAuth acoplado à nuvem | **OAuth 2.0 Authorization Code + PKCE (`S256`)** com callback loopback anti-CSRF + **HTTP Proxy Interceptor** (Reverse & Forward com captura em 1 clique) |
@@ -53,20 +56,20 @@
 | **Teste de Carga** | Pago / limitado por plano | **Load Tester nativo multi-thread em Rust** com percentis HDR Histogram (`p50`, `p90`, `p95`, `p99`) |
 | **Mock Server** | Cotas de chamadas em nuvem | **Servidor Axum local instantâneo** com rotas `{param}`, simulação de latência e proteção anti-SSTI |
 | **Diff de Respostas** | Não integrado | **Diff estrutural semântico de JSON** + diff linha a linha |
-| **CI/CD** | Newman / CLI separada | Binário único `kestrel` nativo com saída JSON e **relatórios JUnit XML** |
+| **CI/CD** | Newman / CLI separada | Binário único `saker` nativo com saída JSON e **relatórios JUnit XML** |
 
 ---
 
 ## Download e Instalação (macOS, Windows e Linux)
 
-Os instaladores nativos do Desktop Studio e os binários da CLI são compilados automaticamente para **macOS, Windows e Linux** na página de [**GitHub Releases**](https://github.com/Pedrohsbessa/kestrel/releases) (via [release.yml](.github/workflows/release.yml)):
+Os instaladores nativos do Desktop Studio e os binários da CLI são compilados automaticamente para **macOS, Windows e Linux** na página de [**GitHub Releases**](https://github.com/Pedrohsbessa/saker/releases) (via [release.yml](.github/workflows/release.yml)):
 
-| Sistema Operacional | Instalador Desktop | Binário CLI (`kestrel`) |
+| Sistema Operacional | Instalador Desktop | Binário CLI (`saker`) |
 | :--- | :--- | :--- |
-| **macOS (Apple Silicon M1–M4)** | `Kestrel_<versão>_aarch64.dmg` | `kestrel-cli-macos-arm64.tar.gz` |
-| **macOS (Intel x64)** | `Kestrel_<versão>_x64.dmg` | `kestrel-cli-macos-x64.tar.gz` |
-| **Windows (64-bit)** | `Kestrel_<versão>_x64-setup.exe` (NSIS) ou `Kestrel_<versão>_x64_en-US.msi` | `kestrel-cli-windows-x64.zip` |
-| **Linux (x64)** | `Kestrel_<versão>_amd64.AppImage`, `.deb` (Ubuntu/Debian) ou `.rpm` (Fedora/RHEL) | `kestrel-cli-linux-x64.tar.gz` |
+| **macOS (Apple Silicon M1–M4)** | `Saker_<versão>_aarch64.dmg` | `saker-cli-macos-arm64.tar.gz` |
+| **macOS (Intel x64)** | `Saker_<versão>_x64.dmg` | `saker-cli-macos-x64.tar.gz` |
+| **Windows (64-bit)** | `Saker_<versão>_x64-setup.exe` (NSIS) ou `Saker_<versão>_x64_en-US.msi` | `saker-cli-windows-x64.zip` |
+| **Linux (x64)** | `Saker_<versão>_amd64.AppImage`, `.deb` (Ubuntu/Debian) ou `.rpm` (Fedora/RHEL) | `saker-cli-linux-x64.tar.gz` |
 
 ### Verificando integridade dos arquivos (`SHA256SUMS.txt`)
 
@@ -79,29 +82,29 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 
 ```bash
 # macOS / Linux (exemplo Apple Silicon)
-tar -xzf kestrel-cli-macos-arm64.tar.gz
-sudo mv kestrel /usr/local/bin/kestrel
-kestrel --version
+tar -xzf saker-cli-macos-arm64.tar.gz
+sudo mv saker /usr/local/bin/saker
+saker --version
 ```
 
 ### Aviso sobre builds comunitários (sem certificado pago)
 
 Enquanto certificados comerciais Apple Developer / Windows Authenticode não estiverem configurados nos secrets do repositório:
 
-- **macOS (Gatekeeper)**: arraste `Kestrel.app` para `/Applications`, clique com o botão direito → **Abrir**, ou execute uma vez no Terminal:
+- **macOS (Gatekeeper)**: arraste `Saker.app` para `/Applications`, clique com o botão direito → **Abrir**, ou execute uma vez no Terminal:
   ```bash
-  xattr -cr /Applications/Kestrel.app
+  xattr -cr /Applications/Saker.app
   ```
 - **Windows (SmartScreen)**: clique em **Mais informações → Executar assim mesmo**.
-- **Linux (`.AppImage`)**: torne o arquivo executável com `chmod +x Kestrel_*.AppImage && ./Kestrel_*.AppImage`.
+- **Linux (`.AppImage`)**: torne o arquivo executável com `chmod +x Saker_*.AppImage && ./Saker_*.AppImage`.
 
 ---
 
-## Guia do Desktop Studio (`Kestrel.app`)
+## Guia do Desktop Studio (`Saker.app`)
 
 ### 1. Workspaces Git-Friendly
 
-- Ao abrir o **Kestrel**, ele carrega automaticamente seu workspace padrão local (em `~/Documents/Kestrel Workspace` ou diretório de dados do usuário).
+- Ao abrir o **Saker**, ele carrega automaticamente seu workspace padrão local (em `~/Documents/Saker Workspace` ou diretório de dados do usuário).
 - Para abrir qualquer repositório Git ou pasta local de APIs, clique no botão **`<Nome do Workspace> · Open`** no canto superior direito (ou pressione **`⌘K` → `Open Workspace Folder`**) para escolher a pasta pelo **Finder / Explorer / File Picker** nativo do sistema.
 - Tudo é salvo em arquivos `.toml` legíveis por humanos, prontos para `git add`, `git diff` e Pull Requests.
 
@@ -112,7 +115,7 @@ Organize suas requisições por projeto, serviço ou domínio (ex.: `proj1`, `pr
 - **Criar Grupo (Coleção)**: clique em **`+ New Group`** na barra lateral esquerda.
 - **Criar Subpastas Aninhadas**: passe o mouse sobre qualquer grupo ou pasta e clique no ícone de **nova pasta** (ex.: `proj1/auth`, `proj1/crud`, `proj1/uploads`). Pastas vazias são preservadas no Git via `.gitkeep`.
 - **Criar Requisição**: clique em **`+ New Request`** na barra lateral ou no botão `+` ao lado de qualquer grupo/pasta.
-- **Mover por Drag-and-Drop**: arraste qualquer requisição para outra pasta ou grupo; o Kestrel move o arquivo `.toml` no disco preservando o histórico de abas.
+- **Mover por Drag-and-Drop**: arraste qualquer requisição para outra pasta ou grupo; o Saker move o arquivo `.toml` no disco preservando o histórico de abas.
 - **Renomear, Exportar ou Excluir**: use os botões de ação no hover de cada grupo, pasta ou requisição (com confirmação para exclusões destrutivas).
 
 ### 3. Requisições HTTP/REST e GraphQL
@@ -144,20 +147,20 @@ Use `{{nome}}` em URLs, headers, query params, auth e body. A ordem de precedên
 1. **Data File** (linha atual do CSV/JSON no Collection Runner)
 2. **Runtime / Script** (`pm.environment.set(...)`)
 3. **Environment ativo** (`environments/<env>.toml`)
-4. **Globais do Workspace** (`kestrel.toml`)
+4. **Globais do Workspace** (`saker.toml`)
 
 Variáveis especiais built-in:
 
 | Expressão | Descrição |
 | :--- | :--- |
-| `{{$vault:API_TOKEN}}` | Lê segredo descriptografado do `.kestrel.vault` local |
+| `{{$vault:API_TOKEN}}` | Lê segredo descriptografado do `.saker.vault` local |
 | `{{$env:GITHUB_TOKEN}}` | Lê variável de ambiente do sistema operacional |
 | `{{$uuid}}` | Gera um UUID v4 aleatório |
 | `{{$timestamp}}` | Unix timestamp atual em segundos |
 | `{{$isoTimestamp}}` | Data/hora ISO-8601 UTC |
 | `{{$randomInt}}` | Inteiro aleatório para dados de teste |
 
-#### Local Encrypted Vault (`.kestrel.vault`)
+#### Local Encrypted Vault (`.saker.vault`)
 - Clique em **`Vault`** no cabeçalho superior para desbloquear/criar o cofre local protegido por senha.
 - Criptografia **`AES-256-GCM`** com derivação de chave **`Argon2id`**, gravação atômica com permissão estrita `0600` e entrada automática no `.gitignore`.
 - Qualquer valor oriundo do Vault é **automaticamente mascarado** em respostas, logs, JSON e relatórios JUnit XML.
@@ -199,7 +202,7 @@ Acesse o modo **Realtime** na barra lateral de navegação:
 ### 7. gRPC Dinâmico (Zero `protoc`)
 
 Acesse o modo **gRPC** na barra lateral:
-- **Server Reflection (`v1` e `v1alpha`)**: informe apenas o endpoint (ex.: `http://127.0.0.1:19090`) e clique em **Reflect** — o Kestrel descobre serviços, métodos e gera payloads JSON de exemplo automaticamente, sem precisar de arquivo `.proto`.
+- **Server Reflection (`v1` e `v1alpha`)**: informe apenas o endpoint (ex.: `http://127.0.0.1:19090`) e clique em **Reflect** — o Saker descobre serviços, métodos e gera payloads JSON de exemplo automaticamente, sem precisar de arquivo `.proto`.
 - **Arquivo `.proto` local**: selecione um `.proto` via seletor nativo — compilado internamente em Rust puro via `protox` (**não requer `protoc` instalado**).
 - **Todos os 4 modos de streaming**: Unary, Server Streaming, Client Streaming e Bidirectional Streaming.
 
@@ -240,48 +243,48 @@ Acesse o modo **gRPC** na barra lateral:
 
 ---
 
-## Guia Completo da CLI (`kestrel`)
+## Guia Completo da CLI (`saker`)
 
-A CLI nativa `kestrel` compartilha exatamente o mesmo motor Rust do Desktop Studio — ideal para terminal, scripts e pipelines de CI/CD.
+A CLI nativa `saker` compartilha exatamente o mesmo motor Rust do Desktop Studio — ideal para terminal, scripts e pipelines de CI/CD.
 
 ### Inicializar Workspace e Gerenciar Segredos (Vault)
 
 ```bash
 # Criar novo workspace Git-friendly
-kestrel init ./api-tests --name "Payments API"
+saker init ./api-tests --name "Payments API"
 
-# Armazenar segredo criptografado localmente (.kestrel.vault)
-kestrel vault set API_TOKEN "sk_live_..." -w ./api-tests --password "$KESTREL_VAULT_PASSWORD"
+# Armazenar segredo criptografado localmente (.saker.vault)
+saker vault set API_TOKEN "sk_live_..." -w ./api-tests --password "$SAKER_VAULT_PASSWORD"
 
 # Listar chaves cadastradas (nunca imprime valores em texto puro)
-kestrel vault list -w ./api-tests --password "$KESTREL_VAULT_PASSWORD"
+saker vault list -w ./api-tests --password "$SAKER_VAULT_PASSWORD"
 
 # Remover segredo
-kestrel vault delete API_TOKEN -w ./api-tests --password "$KESTREL_VAULT_PASSWORD"
+saker vault delete API_TOKEN -w ./api-tests --password "$SAKER_VAULT_PASSWORD"
 ```
 
 ### Requisição Ad-hoc (`send`)
 
 ```bash
-kestrel send GET https://api.example.com/health --json
+saker send GET https://api.example.com/health --json
 
-kestrel send POST https://api.example.com/items \
+saker send POST https://api.example.com/items \
   -H "Content-Type: application/json" \
   --bearer "meu-token" \
-  -d '{"name":"Kestrel","price":42}'
+  -d '{"name":"Saker","price":42}'
 ```
 
 ### Executar Coleções, Data-Driven CSV e JUnit XML (`run`)
 
 ```bash
 # Executar coleção com ambiente e Vault
-kestrel run proj1 -w ./api-tests -e staging --vault-password "$KESTREL_VAULT_PASSWORD"
+saker run proj1 -w ./api-tests -e staging --vault-password "$SAKER_VAULT_PASSWORD"
 
 # Data-driven com CSV + relatório JUnit XML + parar na 1ª falha
-kestrel run proj1 -w ./api-tests -e prod \
+saker run proj1 -w ./api-tests -e prod \
   --data ./fixtures/users.csv \
   --bail \
-  --junit ./reports/kestrel-junit.xml \
+  --junit ./reports/saker-junit.xml \
   --json
 ```
 
@@ -289,10 +292,10 @@ kestrel run proj1 -w ./api-tests -e prod \
 
 ```bash
 # 20 usuários virtuais durante 10 segundos (com ramp-up de 2s)
-kestrel load http://127.0.0.1:4010/api/health -c 20 -d 10 --ramp-up 2
+saker load http://127.0.0.1:4010/api/health -c 20 -d 10 --ramp-up 2
 
 # Número fixo de 500 requisições POST em JSON
-kestrel load http://127.0.0.1:4010/api/items -X POST -c 16 -n 500 \
+saker load http://127.0.0.1:4010/api/items -X POST -c 16 -n 500 \
   -H "Content-Type: application/json" \
   --body '{"name":"bench"}' --json
 ```
@@ -301,58 +304,58 @@ kestrel load http://127.0.0.1:4010/api/items -X POST -c 16 -n 500 \
 
 ```bash
 # Descobrir serviços remotamente via Server Reflection (zero .proto!)
-kestrel grpc reflect --endpoint http://127.0.0.1:19090
+saker grpc reflect --endpoint http://127.0.0.1:19090
 
 # Chamada Unary via Server Reflection
-kestrel grpc call --endpoint http://127.0.0.1:19090 \
-  --service kestrel.e2e.EchoService --method Echo \
+saker grpc call --endpoint http://127.0.0.1:19090 \
+  --service saker.e2e.EchoService --method Echo \
   -d '{"message":"olá","count":1}'
 
 # Server / Client / Bidi Streaming
-kestrel grpc call --endpoint http://127.0.0.1:19090 \
-  --service kestrel.e2e.EchoService --method BidiStream \
+saker grpc call --endpoint http://127.0.0.1:19090 \
+  --service saker.e2e.EchoService --method BidiStream \
   --stream-msg '{"message":"frame-1"}' \
   --stream-msg '{"message":"frame-2"}'
 
 # Inspecionar e chamar usando um arquivo .proto local (sem protoc)
-kestrel grpc inspect ./e2e/proto/echo.proto
-kestrel grpc call --proto ./e2e/proto/echo.proto --endpoint http://127.0.0.1:19090 \
-  --service kestrel.e2e.EchoService --method Echo -d '{"message":"via-proto","count":2}'
+saker grpc inspect ./e2e/proto/echo.proto
+saker grpc call --proto ./e2e/proto/echo.proto --endpoint http://127.0.0.1:19090 \
+  --service saker.e2e.EchoService --method Echo -d '{"message":"via-proto","count":2}'
 ```
 
 ### WebSocket, SSE, OAuth 2.0 PKCE, Mock, Proxy, Import/Export e Diff
 
 ```bash
 # WebSocket
-kestrel ws ws://127.0.0.1:18080/ws -m "hello-ws"
+saker ws ws://127.0.0.1:18080/ws -m "hello-ws"
 
 # Server-Sent Events (SSE)
-kestrel sse http://127.0.0.1:18080/events --last-event-id 1
+saker sse http://127.0.0.1:18080/events --last-event-id 1
 
 # OAuth 2.0 Authorization Code + PKCE (S256)
-kestrel oauth-pkce \
+saker oauth-pkce \
   --auth-url https://auth.example.com/authorize \
   --token-url https://auth.example.com/token \
-  --client-id "kestrel-desktop" \
+  --client-id "saker-desktop" \
   --scope "openid profile" \
   --port 8914
 
 # Mock Server local
-kestrel mock --config examples/demo-workspace/mocks/demo-mock.toml -p 4010
+saker mock --config examples/demo-workspace/mocks/demo-mock.toml -p 4010
 
 # HTTP Proxy Interceptor (Reverse ou Forward)
-kestrel proxy -p 8881 --target http://127.0.0.1:18080   # Reverse Proxy
-kestrel proxy -p 8882                                   # Forward HTTP_PROXY
+saker proxy -p 8881 --target http://127.0.0.1:18080   # Reverse Proxy
+saker proxy -p 8882                                   # Forward HTTP_PROXY
 
 # Importação e Exportação
-kestrel import postman ./collection.postman_collection.json -w ./api-tests
-kestrel import postman-env ./prod.postman_environment.json -w ./api-tests
-kestrel import openapi ./openapi.yaml -w ./api-tests
-kestrel import curl "curl -X POST https://api.example.com/ping -H 'Accept: application/json'" -w ./api-tests --collection imported
-kestrel export proj1 -w ./api-tests -o ./proj1.postman_collection.json
+saker import postman ./collection.postman_collection.json -w ./api-tests
+saker import postman-env ./prod.postman_environment.json -w ./api-tests
+saker import openapi ./openapi.yaml -w ./api-tests
+saker import curl "curl -X POST https://api.example.com/ping -H 'Accept: application/json'" -w ./api-tests --collection imported
+saker export proj1 -w ./api-tests -o ./proj1.postman_collection.json
 
 # Diff Estrutural JSON (retorna exit code != 0 se houver diferenças)
-kestrel diff ./before.json ./after.json
+saker diff ./before.json ./after.json
 ```
 
 ---
@@ -369,26 +372,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Kestrel CLI
+      - name: Download Saker CLI
         run: |
-          curl -sSL https://github.com/Pedrohsbessa/kestrel/releases/latest/download/kestrel-cli-linux-x64.tar.gz \
+          curl -sSL https://github.com/Pedrohsbessa/saker/releases/latest/download/saker-cli-linux-x64.tar.gz \
             | tar -xz -C /usr/local/bin
 
       - name: Run API collection with JUnit report
         env:
-          KESTREL_VAULT_PASSWORD: ${{ secrets.KESTREL_VAULT_PASSWORD }}
+          SAKER_VAULT_PASSWORD: ${{ secrets.SAKER_VAULT_PASSWORD }}
         run: |
-          kestrel run core-api \
+          saker run core-api \
             --workspace ./api-workspace \
             --env staging \
-            --junit ./kestrel-results.xml
+            --junit ./saker-results.xml
 
       - name: Upload JUnit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kestrel-junit
-          path: kestrel-results.xml
+          name: saker-junit
+          path: saker-results.xml
 ```
 
 ---
@@ -397,8 +400,8 @@ jobs:
 
 ```text
 meu-workspace/
-├── .gitignore                 # Ignora automaticamente .kestrel.vault e histórico local
-├── kestrel.toml               # Manifesto do workspace, variáveis globais e ambiente ativo
+├── .gitignore                 # Ignora automaticamente .saker.vault e histórico local
+├── saker.toml               # Manifesto do workspace, variáveis globais e ambiente ativo
 ├── environments/
 │   ├── local.toml             # Variáveis do ambiente local
 │   └── staging.toml           # Variáveis de staging (segredos nunca são gravados aqui)
@@ -414,7 +417,7 @@ meu-workspace/
 │       └── 01-health.toml
 ├── mocks/
 │   └── demo-mock.toml         # Rotas do Mock Server local
-└── .kestrel.vault             # (NÃO versionado) Cofre AES-256-GCM + Argon2id, permissão 0600
+└── .saker.vault             # (NÃO versionado) Cofre AES-256-GCM + Argon2id, permissão 0600
 ```
 
 Exemplo de requisição salva em `.toml`:
@@ -436,7 +439,7 @@ token = "{{$vault:API_TOKEN}}"
 
 [http.body]
 type = "json"
-content = '{"name": "Kestrel", "price": 99}'
+content = '{"name": "Saker", "price": 99}'
 
 [[assertions]]
 target = "status"
@@ -447,7 +450,7 @@ expected = 201
 target = "json_path"
 path = "$.name"
 operator = "eq"
-expected = "Kestrel"
+expected = "Saker"
 ```
 
 ---
@@ -494,7 +497,7 @@ O diretório [`e2e/`](e2e/) inclui dois microserviços Alpine endurecidos (`read
 # Executar a bateria E2E automatizada completa (sobe os containers, testa e limpa ao final)
 ./e2e/run-e2e.sh
 
-# Ou subir os containers manualmente para testar pela interface do Kestrel.app:
+# Ou subir os containers manualmente para testar pela interface do Saker.app:
 #   HTTP/GraphQL/WS/SSE/OAuth2 -> http://127.0.0.1:18080
 #   gRPC (Server Reflection)   -> http://127.0.0.1:19090
 docker compose -f e2e/docker-compose.yml up -d
@@ -508,17 +511,17 @@ docker compose -f e2e/docker-compose.yml down -v
 Todos os crates aplicam `#![forbid(unsafe_code)]` e separação hexagonal (Domínio → Aplicação → Adaptadores):
 
 ```text
-kestrel/
+saker/
 ├── crates/
-│   ├── kestrel-core/       # Domínio puro, interpolação, asserções, structural diff e ports
-│   ├── kestrel-storage/    # Repositório TOML Git-friendly, Vault AES-256-GCM, histórico JSONL
-│   ├── kestrel-script/     # Motor sandboxed Boa ES2023 com compatibilidade Postman pm.*
-│   ├── kestrel-http/       # Cliente HTTP/REST & GraphQL (reqwest + rustls, OAuth2 PKCE, multipart)
-│   ├── kestrel-realtime/   # Hub WebSocket bidirecional + cliente WHATWG SSE
-│   ├── kestrel-grpc/       # Cliente gRPC dinâmico via protox + prost-reflect + tonic (sem protoc)
-│   ├── kestrel-import/     # Import/Export Postman v2.1, OpenAPI 3.x, cURL e Codegen (5 linguagens)
-│   ├── kestrel-runner/     # Pipeline de execução, Collection Runner (CSV/JUnit), Load Tester, Mock & Proxy
-│   └── kestrel-cli/        # Binário CLI nativo `kestrel`
+│   ├── saker-core/       # Domínio puro, interpolação, asserções, structural diff e ports
+│   ├── saker-storage/    # Repositório TOML Git-friendly, Vault AES-256-GCM, histórico JSONL
+│   ├── saker-script/     # Motor sandboxed Boa ES2023 com compatibilidade Postman pm.*
+│   ├── saker-http/       # Cliente HTTP/REST & GraphQL (reqwest + rustls, OAuth2 PKCE, multipart)
+│   ├── saker-realtime/   # Hub WebSocket bidirecional + cliente WHATWG SSE
+│   ├── saker-grpc/       # Cliente gRPC dinâmico via protox + prost-reflect + tonic (sem protoc)
+│   ├── saker-import/     # Import/Export Postman v2.1, OpenAPI 3.x, cURL e Codegen (5 linguagens)
+│   ├── saker-runner/     # Pipeline de execução, Collection Runner (CSV/JUnit), Load Tester, Mock & Proxy
+│   └── saker-cli/        # Binário CLI nativo `saker`
 ├── apps/
 │   └── desktop/            # Tauri v2 + React 19 + TypeScript + Tailwind CSS v4 + CodeMirror 6
 ├── e2e/                    # Laboratório Docker multi-protocolo (REST/GraphQL/WS/SSE/OAuth2 + gRPC)
@@ -539,5 +542,5 @@ kestrel/
    ```
 3. O workflow [Release Installers](.github/workflows/release.yml) executará automaticamente:
    - Gate de qualidade (`npm test`, `vite build`, `cargo clippy -D warnings`, `cargo test --workspace`);
-   - Build paralelo dos instaladores nativos (**macOS ARM64/Intel**, **Windows NSIS/MSI**, **Linux AppImage/DEB/RPM**) e binários da CLI (`kestrel`);
+   - Build paralelo dos instaladores nativos (**macOS ARM64/Intel**, **Windows NSIS/MSI**, **Linux AppImage/DEB/RPM**) e binários da CLI (`saker`);
    - Cálculo de `SHA256SUMS.txt` e publicação da página na aba **Releases** do GitHub.

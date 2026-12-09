@@ -2,12 +2,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-use kestrel_grpc::{DynamicGrpcClient, GrpcStreamHub};
-use kestrel_http::{OAuth2PkceManager, ReqwestHttpExecutor};
-use kestrel_realtime::{SseHub, WebSocketHub};
-use kestrel_runner::{RunningMockHandle, RunningProxyHandle};
-use kestrel_script::BoaScriptEngine;
-use kestrel_storage::{EncryptedFileVault, FsWorkspaceRepository, JsonlHistoryStore};
+use saker_grpc::{DynamicGrpcClient, GrpcStreamHub};
+use saker_http::{OAuth2PkceManager, ReqwestHttpExecutor};
+use saker_realtime::{SseHub, WebSocketHub};
+use saker_runner::{RunningMockHandle, RunningProxyHandle};
+use saker_script::BoaScriptEngine;
+use saker_storage::{EncryptedFileVault, FsWorkspaceRepository, JsonlHistoryStore};
 
 pub struct ActiveWorkspaceState {
     pub repo: FsWorkspaceRepository,

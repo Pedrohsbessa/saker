@@ -1,0 +1,10 @@
+version = 1
+name = "Saker Demo Workspace"
+description = "Git-friendly API workspace demonstrating HTTP, GraphQL, Declarative Assertions, Boa pm.* Scripts, and Local Mock Server."
+active_environment = "local"
+
+[[globals]]
+key = "app_client"
+value = "saker-studio"
+enabled = true
+secret = false

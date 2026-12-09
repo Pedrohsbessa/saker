@@ -33,7 +33,7 @@ export function useTauriEvent<T>(
         }
       })
       .catch((err) => {
-        console.warn("[Kestrel useTauriEvent] listener registration failed:", err);
+        console.warn("[Saker useTauriEvent] listener registration failed:", err);
       });
 
     return () => {

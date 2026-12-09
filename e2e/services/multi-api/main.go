@@ -55,15 +55,15 @@ var (
 )
 
 const (
-	validBearerToken = "kestrel-secret-token-2026"
+	validBearerToken = "saker-secret-token-2026"
 	validBasicUser   = "admin"
-	validBasicPass   = "kestrel-pass"
-	validAPIKey      = "kestrel-api-key-999"
+	validBasicPass   = "saker-pass"
+	validAPIKey      = "saker-api-key-999"
 )
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("X-Kestrel-E2E", "docker-multi-api")
+	w.Header().Set("X-Saker-E2E", "docker-multi-api")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
@@ -96,7 +96,7 @@ func main() {
 	mux.HandleFunc("/openapi.json", handleOpenAPI)
 
 	addr := ":" + port
-	log.Printf("kestrel-e2e-api listening on %s", addr)
+	log.Printf("saker-e2e-api listening on %s", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func main() {
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":    "ok",
-		"service":   "kestrel-e2e-api",
+		"service":   "saker-e2e-api",
 		"container": true,
 		"uptime_ms": time.Since(startTime).Milliseconds(),
 		"client":    r.Header.Get("X-Client"),
@@ -347,7 +347,7 @@ func handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		if cid == "" {
 			cid, csec, _ = r.BasicAuth()
 		}
-		if cid != "kestrel-svc" || csec != "svc-secret-123" {
+		if cid != "saker-svc" || csec != "svc-secret-123" {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "invalid_client"})
 			return
 		}
@@ -404,7 +404,7 @@ func handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 
 func handleCookieSet(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "kestrel_session",
+		Name:     "saker_session",
 		Value:    "sess_docker_42",
 		Path:     "/",
 		HttpOnly: true,
@@ -413,7 +413,7 @@ func handleCookieSet(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleCookieVerify(w http.ResponseWriter, r *http.Request) {
-	c, err := r.Cookie("kestrel_session")
+	c, err := r.Cookie("saker_session")
 	if err != nil || c.Value != "sess_docker_42" {
 		writeJSON(w, http.StatusUnauthorized, map[string]any{"cookie_valid": false})
 		return
@@ -552,7 +552,7 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	)
 	_ = rw.Flush()
 
-	_ = writeWSFrame(rw.Writer, 0x1, []byte(`{"event":"welcome","server":"kestrel-e2e-ws"}`))
+	_ = writeWSFrame(rw.Writer, 0x1, []byte(`{"event":"welcome","server":"saker-e2e-ws"}`))
 	_ = rw.Flush()
 
 	for {
@@ -571,7 +571,7 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		case 0x1: // text -> echo JSON
 			resp, _ := json.Marshal(map[string]any{
 				"echo":   string(payload),
-				"server": "kestrel-e2e-ws",
+				"server": "saker-e2e-ws",
 			})
 			_ = writeWSFrame(rw.Writer, 0x1, resp)
 			_ = rw.Flush()
@@ -656,7 +656,7 @@ func handleOpenAPI(w http.ResponseWriter, r *http.Request) {
 	spec := map[string]any{
 		"openapi": "3.0.3",
 		"info": map[string]any{
-			"title":   "Kestrel Docker E2E API",
+			"title":   "Saker Docker E2E API",
 			"version": "1.0.0",
 		},
 		"servers": []map[string]string{

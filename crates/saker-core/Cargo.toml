@@ -1,0 +1,19 @@
+[package]
+name = "saker-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure domain models, variable interpolation, declarative assertions, structural diff, and hexagonal ports for Saker API Studio."
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+indexmap.workspace = true
+rand.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+thiserror.workspace = true
+url.workspace = true
+uuid.workspace = true

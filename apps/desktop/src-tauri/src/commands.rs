@@ -6,32 +6,32 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
 use crate::state::{ActiveWorkspaceState, AppState};
-use kestrel_core::diff::{diff_payloads, DiffReport};
-use kestrel_core::domain::{
+use saker_core::diff::{diff_payloads, DiffReport};
+use saker_core::domain::{
     CapturedExchange, Collection, Environment, ExecutionOutcome, GrpcRequestSpec,
     GrpcResponseData, GrpcServiceInfo, HistoryEntry, HttpRequestSpec, LoadTestConfig,
     LoadTestSummary, MockServerConfig, OAuth2PkceConfig, OAuth2PkceStartInfo, OAuth2TokenResult,
     ProxyConfig, SavedRequest, SseRequestSpec, Workspace, WsRequestSpec,
 };
-use kestrel_core::error::{ErrorPayload, KestrelError};
-use kestrel_core::interpolation::VariableScope;
-use kestrel_core::ports::{HistoryStore, SecretVault, WorkspaceRepository};
-use kestrel_grpc::{inspect_proto_file, reflect_services};
-use kestrel_http::{refresh_oauth2_token, validate_external_browser_url};
+use saker_core::error::{ErrorPayload, SakerError};
+use saker_core::interpolation::VariableScope;
+use saker_core::ports::{HistoryStore, SecretVault, WorkspaceRepository};
+use saker_grpc::{inspect_proto_file, reflect_services};
+use saker_http::{refresh_oauth2_token, validate_external_browser_url};
 use tokio::sync::broadcast::error::RecvError;
-use kestrel_import::{
+use saker_import::{
     export_postman_collection, generate_snippet, import_openapi, import_postman_collection,
     import_postman_environment, parse_curl, CodegenTarget,
 };
-use kestrel_runner::{
+use saker_runner::{
     execute_request_pipeline, run_load_test, CollectionRunOptions, CollectionRunSummary,
     CollectionRunner, LocalMockServer, LocalProxyServer,
 };
-use kestrel_storage::FsWorkspaceRepository;
+use saker_storage::FsWorkspaceRepository;
 
 type IpcResult<T> = std::result::Result<T, ErrorPayload>;
 
-fn err_payload(e: KestrelError) -> ErrorPayload {
+fn err_payload(e: SakerError) -> ErrorPayload {
     ErrorPayload::from(&e)
 }
 
@@ -89,19 +89,19 @@ pub struct ImportFileArgs {
 pub async fn workspace_open(root_path: String, state: State<'_, AppState>) -> IpcResult<Workspace> {
     let path = PathBuf::from(root_path.trim());
     if !path.is_dir() {
-        return Err(err_payload(KestrelError::NotFound(format!(
+        return Err(err_payload(SakerError::NotFound(format!(
             "Workspace folder does not exist: {}",
             path.display()
         ))));
     }
 
-    // If the chosen folder does not have a kestrel.toml yet, initialize it smoothly
-    if !path.join("kestrel.toml").exists() {
+    // If the chosen folder does not have a saker.toml yet, initialize it smoothly
+    if !path.join("saker.toml").exists() {
         let folder_name = path
             .file_name()
             .and_then(|s| s.to_str())
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or("Kestrel Workspace");
+            .unwrap_or("Saker Workspace");
         FsWorkspaceRepository::init_workspace(&path, folder_name).map_err(err_payload)?;
     }
 
@@ -119,17 +119,17 @@ pub async fn workspace_open_default(
     let base_dir = app
         .path()
         .app_data_dir()
-        .map_err(|e| err_payload(KestrelError::Storage(format!("resolve app data dir: {e}"))))?;
+        .map_err(|e| err_payload(SakerError::Storage(format!("resolve app data dir: {e}"))))?;
     let default_ws = base_dir.join("default-workspace");
 
-    if !default_ws.join("kestrel.toml").exists() {
-        FsWorkspaceRepository::init_workspace(&default_ws, "My Kestrel Workspace")
+    if !default_ws.join("saker.toml").exists() {
+        FsWorkspaceRepository::init_workspace(&default_ws, "My Saker Workspace")
             .map_err(err_payload)?;
         let repo = FsWorkspaceRepository::new(&default_ws);
         let starter_req = SavedRequest::new_http(
             "Sample GET Request",
             HttpRequestSpec {
-                method: kestrel_core::domain::HttpMethod::Get,
+                method: saker_core::domain::HttpMethod::Get,
                 url: "https://httpbin.org/get".into(),
                 ..Default::default()
             },
@@ -164,7 +164,7 @@ pub async fn workspace_save_collection(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .save_collection(&collection)
@@ -181,7 +181,7 @@ pub async fn workspace_delete_collection(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .delete_collection(&collection_slug)
@@ -199,7 +199,7 @@ pub async fn workspace_create_folder(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .create_folder(&collection_slug, &folder_path)
@@ -218,7 +218,7 @@ pub async fn workspace_rename_folder(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .rename_folder(&collection_slug, &old_folder_path, &new_folder_path)
@@ -236,7 +236,7 @@ pub async fn workspace_delete_folder(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .delete_folder(&collection_slug, &folder_path)
@@ -256,7 +256,7 @@ pub async fn workspace_move_request(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .move_request(&from_collection, &request_id, &to_collection, to_folder)
@@ -274,7 +274,7 @@ pub async fn workspace_save_request(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .save_request(&collection_slug, &request)
@@ -292,7 +292,7 @@ pub async fn workspace_delete_request(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .delete_request(&collection_slug, &request_id)
@@ -309,7 +309,7 @@ pub async fn workspace_save_environment(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .save_environment(&environment)
@@ -326,7 +326,7 @@ pub async fn workspace_delete_environment(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .delete_environment(&env_name)
@@ -351,10 +351,10 @@ pub async fn open_external_url(url: String) -> IpcResult<()> {
 
     match status {
         Ok(s) if s.success() => Ok(()),
-        Ok(s) => Err(err_payload(KestrelError::Http(format!(
+        Ok(s) => Err(err_payload(SakerError::Http(format!(
             "system browser launcher exited with status {s}"
         )))),
-        Err(e) => Err(err_payload(KestrelError::Http(format!(
+        Err(e) => Err(err_payload(SakerError::Http(format!(
             "failed launching system browser: {e}"
         )))),
     }
@@ -368,7 +368,7 @@ pub async fn workspace_set_active_env(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active
         .repo
         .set_active_environment(env_name)
@@ -408,7 +408,7 @@ pub async fn vault_unlock(
     let mut guard = state.workspace.lock().await;
     let active = guard
         .as_mut()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active.vault.unlock(&passphrase).map_err(err_payload)?;
     let keys = active.vault.list_keys().map_err(err_payload)?;
     Ok(VaultStatusDto {
@@ -445,7 +445,7 @@ pub async fn vault_set_secret(
     let mut guard = state.workspace.lock().await;
     let active = guard
         .as_mut()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active.vault.set_secret(&key, &value).map_err(err_payload)?;
     active.vault.list_keys().map_err(err_payload)
 }
@@ -458,7 +458,7 @@ pub async fn vault_delete_secret(
     let mut guard = state.workspace.lock().await;
     let active = guard
         .as_mut()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     active.vault.delete_secret(&key).map_err(err_payload)?;
     active.vault.list_keys().map_err(err_payload)
 }
@@ -551,7 +551,7 @@ pub async fn http_execute(
                                             }
                                         } else {
                                             env.variables.push(
-                                                kestrel_core::domain::Variable::new(
+                                                saker_core::domain::Variable::new(
                                                     k.clone(),
                                                     val.clone(),
                                                 ),
@@ -643,7 +643,7 @@ pub async fn grpc_inspect_proto(
 #[tauri::command]
 pub async fn grpc_reflect(
     endpoint: String,
-    metadata: Vec<kestrel_core::domain::KeyValue>,
+    metadata: Vec<saker_core::domain::KeyValue>,
     timeout_ms: Option<u64>,
 ) -> IpcResult<Vec<GrpcServiceInfo>> {
     reflect_services(&endpoint, &metadata, timeout_ms.unwrap_or(10_000))
@@ -714,14 +714,14 @@ pub async fn runner_execute(
         let guard = state.workspace.lock().await;
         let active = guard
             .as_ref()
-            .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+            .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
         let ws = active.repo.load_workspace().await.map_err(err_payload)?;
         let col = ws
             .collections
             .into_iter()
             .find(|c| c.slug == args.collection_slug || c.name == args.collection_slug)
             .ok_or_else(|| {
-                err_payload(KestrelError::NotFound(format!(
+                err_payload(SakerError::NotFound(format!(
                     "collection '{}' not found",
                     args.collection_slug
                 )))
@@ -755,7 +755,7 @@ pub async fn runner_execute(
     let runner = CollectionRunner::new(state.http.as_ref(), state.scripts.as_ref());
     runner
         .run(&collection, &scope, &args.options, |step| {
-            let _ = app.emit("kestrel://runner-step", step);
+            let _ = app.emit("saker://runner-step", step);
         })
         .await
         .map_err(err_payload)
@@ -788,7 +788,7 @@ pub async fn mock_start(
         loop {
             match rx.recv().await {
                 Ok(hit) => {
-                    let _ = app.emit("kestrel://mock-hit", &hit);
+                    let _ = app.emit("saker://mock-hit", &hit);
                 }
                 Err(RecvError::Lagged(_)) => continue,
                 Err(RecvError::Closed) => break,
@@ -837,7 +837,7 @@ pub async fn import_payload(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
 
     match args.format.as_str() {
         "postman" => {
@@ -868,7 +868,7 @@ pub async fn import_payload(
                 .map_err(err_payload)?;
         }
         other => {
-            return Err(err_payload(KestrelError::Validation(format!(
+            return Err(err_payload(SakerError::Validation(format!(
                 "unsupported import format '{other}'"
             ))));
         }
@@ -884,20 +884,20 @@ pub async fn import_file(
 ) -> IpcResult<Workspace> {
     let path = Path::new(&args.file_path);
     if !path.is_file() {
-        return Err(err_payload(KestrelError::NotFound(format!(
+        return Err(err_payload(SakerError::NotFound(format!(
             "Import file not found: {}",
             path.display()
         ))));
     }
     let meta = std::fs::metadata(path)
-        .map_err(|e| err_payload(KestrelError::Storage(format!("stat import file: {e}"))))?;
+        .map_err(|e| err_payload(SakerError::Storage(format!("stat import file: {e}"))))?;
     if meta.len() > 10 * 1024 * 1024 {
-        return Err(err_payload(KestrelError::Validation(
+        return Err(err_payload(SakerError::Validation(
             "Import file exceeds 10 MB safety limit".into(),
         )));
     }
     let raw_content = std::fs::read_to_string(path)
-        .map_err(|e| err_payload(KestrelError::Storage(format!("read import file: {e}"))))?;
+        .map_err(|e| err_payload(SakerError::Storage(format!("read import file: {e}"))))?;
     import_payload(
         ImportPayloadArgs {
             format: args.format,
@@ -917,13 +917,13 @@ pub async fn export_postman(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     let ws = active.repo.load_workspace().await.map_err(err_payload)?;
     let col = ws
         .collections
         .iter()
         .find(|c| c.slug == collection_slug || c.name == collection_slug)
-        .ok_or_else(|| err_payload(KestrelError::NotFound("collection not found".into())))?;
+        .ok_or_else(|| err_payload(SakerError::NotFound("collection not found".into())))?;
     export_postman_collection(col).map_err(err_payload)
 }
 
@@ -1016,7 +1016,7 @@ pub async fn proxy_start(
         loop {
             match rx.recv().await {
                 Ok(cap) => {
-                    let _ = app.emit("kestrel://proxy-capture", &cap);
+                    let _ = app.emit("saker://proxy-capture", &cap);
                 }
                 Err(RecvError::Lagged(_)) => continue,
                 Err(RecvError::Closed) => break,
@@ -1089,7 +1089,7 @@ pub async fn proxy_save_capture(
     let guard = state.workspace.lock().await;
     let active = guard
         .as_ref()
-        .ok_or_else(|| err_payload(KestrelError::Validation("no workspace open".into())))?;
+        .ok_or_else(|| err_payload(SakerError::Validation("no workspace open".into())))?;
     let req = capture.to_saved_request();
     active
         .repo

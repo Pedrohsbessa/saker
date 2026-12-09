@@ -42,7 +42,7 @@ const sampleWorkspace: Workspace = {
     active_environment: "local",
     globals: [
       { key: "shared_key", value: "from_global", enabled: true, secret: false },
-      { key: "app_name", value: "kestrel", enabled: true, secret: false },
+      { key: "app_name", value: "saker", enabled: true, secret: false },
     ],
   },
   collections: [sampleCollection],
@@ -63,7 +63,7 @@ describe("variableSuggestions (TDD Milestone 1)", () => {
       scope: "collection",
     });
     expect(catalog.get("app_name")).toMatchObject({
-      value: "kestrel",
+      value: "saker",
       scope: "global",
     });
     expect(catalog.has("disabled_var")).toBe(false);

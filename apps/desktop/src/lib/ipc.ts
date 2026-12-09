@@ -47,10 +47,10 @@ export function createStarterWorkspace(): Workspace {
     root_path: "./examples/demo-workspace",
     manifest: {
       version: 1,
-      name: "Kestrel Demo Workspace",
+      name: "Saker Demo Workspace",
       description: "Local-first Git-friendly API workspace",
       active_environment: "local",
-      globals: [{ key: "app_client", value: "kestrel-studio", enabled: true, secret: false }],
+      globals: [{ key: "app_client", value: "saker-studio", enabled: true, secret: false }],
     },
     environments: [
       {
@@ -149,7 +149,7 @@ export function createStarterWorkspace(): Workspace {
                   {
                     customerEmail: "{{$randomEmail}}",
                     region: "{{store_region}}",
-                    items: [{ sku: "KESTREL-PRO", qty: 1 }],
+                    items: [{ sku: "SAKER-PRO", qty: 1 }],
                   },
                   null,
                   2
@@ -251,8 +251,8 @@ export function normalizeWorkspace(ws: Workspace): Workspace {
   };
 }
 
-export const kestrelIpc = {
-  pickDirectory: async (title = "Select Kestrel Workspace Folder"): Promise<string | null> => {
+export const sakerIpc = {
+  pickDirectory: async (title = "Select Saker Workspace Folder"): Promise<string | null> => {
     if (!isTauriRuntime()) return null;
     const selected = await openNativeDialog({
       directory: true,
@@ -462,27 +462,27 @@ export const kestrelIpc = {
 
   onWsEvent: (cb: (ev: WsEvent) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<WsEvent>("kestrel://ws-event", (e) => cb(e.payload))
+      ? listen<WsEvent>("saker://ws-event", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 
   onSseEvent: (cb: (ev: SseEvent) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<SseEvent>("kestrel://sse-event", (e) => cb(e.payload))
+      ? listen<SseEvent>("saker://sse-event", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 
   onMockHit: (cb: (ev: MockHitLog) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<MockHitLog>("kestrel://mock-hit", (e) => cb(e.payload))
+      ? listen<MockHitLog>("saker://mock-hit", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 
   onRunnerStep: (cb: (ev: RequestRunResult) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<RequestRunResult>("kestrel://runner-step", (e) => cb(e.payload))
+      ? listen<RequestRunResult>("saker://runner-step", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 
   onGrpcEvent: (cb: (ev: GrpcStreamEvent) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<GrpcStreamEvent>("kestrel://grpc-event", (e) => cb(e.payload))
+      ? listen<GrpcStreamEvent>("saker://grpc-event", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 
   oauthPkceStart: (config: OAuth2PkceConfig) =>
@@ -523,6 +523,6 @@ export const kestrelIpc = {
 
   onProxyCapture: (cb: (ev: CapturedExchange) => void): Promise<UnlistenFn> =>
     isTauriRuntime()
-      ? listen<CapturedExchange>("kestrel://proxy-capture", (e) => cb(e.payload))
+      ? listen<CapturedExchange>("saker://proxy-capture", (e) => cb(e.payload))
       : Promise.resolve(() => {}),
 };

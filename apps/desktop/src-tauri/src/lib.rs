@@ -23,7 +23,7 @@ pub fn run() {
                 loop {
                     match ws_rx.recv().await {
                         Ok(ev) => {
-                            let _ = ws_handle.emit("kestrel://ws-event", &ev);
+                            let _ = ws_handle.emit("saker://ws-event", &ev);
                         }
                         Err(RecvError::Lagged(_)) => continue,
                         Err(RecvError::Closed) => break,
@@ -37,7 +37,7 @@ pub fn run() {
                 loop {
                     match sse_rx.recv().await {
                         Ok(ev) => {
-                            let _ = sse_handle.emit("kestrel://sse-event", &ev);
+                            let _ = sse_handle.emit("saker://sse-event", &ev);
                         }
                         Err(RecvError::Lagged(_)) => continue,
                         Err(RecvError::Closed) => break,
@@ -51,7 +51,7 @@ pub fn run() {
                 loop {
                     match grpc_rx.recv().await {
                         Ok(ev) => {
-                            let _ = grpc_handle.emit("kestrel://grpc-event", &ev);
+                            let _ = grpc_handle.emit("saker://grpc-event", &ev);
                         }
                         Err(RecvError::Lagged(_)) => continue,
                         Err(RecvError::Closed) => break,
@@ -119,5 +119,5 @@ pub fn run() {
             commands::proxy_save_capture,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Kestrel desktop application");
+        .expect("error while running Saker desktop application");
 }

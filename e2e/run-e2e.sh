@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 E2E_DIR="$ROOT_DIR/e2e"
-WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/kestrel-e2e.XXXXXX")"
+WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/saker-e2e.XXXXXX")"
 BG_PIDS=()
 PASSED=0
 FAILED=0
@@ -55,10 +55,10 @@ assert_not_contains() {
   fi
 }
 
-echo "==> Building Kestrel CLI (release)..."
-cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --release -p kestrel-cli --offline >/dev/null
-KESTREL="$ROOT_DIR/target/release/kestrel"
-[[ -x "$KESTREL" ]] || fail "kestrel binary missing at $KESTREL"
+echo "==> Building Saker CLI (release)..."
+cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --release -p saker-cli --offline >/dev/null
+SAKER="$ROOT_DIR/target/release/saker"
+[[ -x "$SAKER" ]] || fail "saker binary missing at $SAKER"
 
 echo "==> Starting Dockerized E2E microservices (HTTP/GraphQL/WS/SSE/OAuth2 + gRPC Reflection)..."
 docker compose -f "$E2E_DIR/docker-compose.yml" up -d --build --wait
@@ -69,40 +69,40 @@ GRPC_URL="http://127.0.0.1:19090"
 echo ""
 echo "==> [1/17] Workspace Init & Git Protection"
 WS="$WORK_TMP/ws-main"
-"$KESTREL" init "$WS" --name "Docker E2E Workspace" >/dev/null
-[[ -f "$WS/kestrel.toml" && -f "$WS/.gitignore" ]] || fail "workspace init files missing"
-grep -Fq ".kestrel.vault" "$WS/.gitignore" || fail ".gitignore missing .kestrel.vault"
+"$SAKER" init "$WS" --name "Docker E2E Workspace" >/dev/null
+[[ -f "$WS/saker.toml" && -f "$WS/.gitignore" ]] || fail "workspace init files missing"
+grep -Fq ".saker.vault" "$WS/.gitignore" || fail ".gitignore missing .saker.vault"
 pass "Workspace initialized with Git-safe .gitignore"
 
 echo "==> [2/17] Encrypted Local Vault (AES-256-GCM + Argon2id)"
-VAULT_PASS="kestrel-e2e-master-pass"
-"$KESTREL" vault set bearer_secret "kestrel-secret-token-2026" -w "$WS" --password "$VAULT_PASS" >/dev/null
-"$KESTREL" vault set api_key_secret "kestrel-api-key-999" -w "$WS" --password "$VAULT_PASS" >/dev/null
-"$KESTREL" vault set oauth_client_secret "svc-secret-123" -w "$WS" --password "$VAULT_PASS" >/dev/null
-VAULT_KEYS=$("$KESTREL" vault list -w "$WS" --password "$VAULT_PASS")
+VAULT_PASS="saker-e2e-master-pass"
+"$SAKER" vault set bearer_secret "saker-secret-token-2026" -w "$WS" --password "$VAULT_PASS" >/dev/null
+"$SAKER" vault set api_key_secret "saker-api-key-999" -w "$WS" --password "$VAULT_PASS" >/dev/null
+"$SAKER" vault set oauth_client_secret "svc-secret-123" -w "$WS" --password "$VAULT_PASS" >/dev/null
+VAULT_KEYS=$("$SAKER" vault list -w "$WS" --password "$VAULT_PASS")
 assert_contains "$VAULT_KEYS" "bearer_secret" "Vault lists stored secret keys without plaintext"
-assert_not_contains "$VAULT_KEYS" "kestrel-secret-token-2026" "Vault list never prints plaintext secret"
-VAULT_DISK=$(cat "$WS/.kestrel.vault")
-assert_not_contains "$VAULT_DISK" "kestrel-secret-token-2026" ".kestrel.vault on disk is encrypted"
-if "$KESTREL" vault list -w "$WS" --password "wrong-password" >/dev/null 2>&1; then
+assert_not_contains "$VAULT_KEYS" "saker-secret-token-2026" "Vault list never prints plaintext secret"
+VAULT_DISK=$(cat "$WS/.saker.vault")
+assert_not_contains "$VAULT_DISK" "saker-secret-token-2026" ".saker.vault on disk is encrypted"
+if "$SAKER" vault list -w "$WS" --password "wrong-password" >/dev/null 2>&1; then
   fail "Vault accepted wrong passphrase"
 fi
 pass "Vault rejects wrong passphrase"
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  PERMS=$(stat -f "%Lp" "$WS/.kestrel.vault")
+  PERMS=$(stat -f "%Lp" "$WS/.saker.vault")
 else
-  PERMS=$(stat -c "%a" "$WS/.kestrel.vault")
+  PERMS=$(stat -c "%a" "$WS/.saker.vault")
 fi
 [[ "$PERMS" == "600" ]] || fail "Vault permissions expected 600, got $PERMS"
 pass "Vault file permissions strictly 0600"
 
 echo "==> [3/17] Ad-hoc HTTP Send & Auth Verification"
-SEND_OK=$("$KESTREL" send GET "$API_URL/api/health?probe=cli" -H "X-Client: kestrel-e2e" --json)
+SEND_OK=$("$SAKER" send GET "$API_URL/api/health?probe=cli" -H "X-Client: saker-e2e" --json)
 assert_contains "$SEND_OK" '"status": 200' "Ad-hoc GET /api/health returns 200"
-assert_contains "$SEND_OK" 'kestrel-e2e-api' "Ad-hoc GET reaches Docker container"
-SEND_AUTH=$("$KESTREL" send GET "$API_URL/api/auth/bearer" --bearer "kestrel-secret-token-2026" --json)
+assert_contains "$SEND_OK" 'saker-e2e-api' "Ad-hoc GET reaches Docker container"
+SEND_AUTH=$("$SAKER" send GET "$API_URL/api/auth/bearer" --bearer "saker-secret-token-2026" --json)
 assert_contains "$SEND_AUTH" '\"authenticated\":true' "Ad-hoc Bearer auth succeeds"
-SEND_UNAUTH=$("$KESTREL" send GET "$API_URL/api/auth/bearer" --bearer "bad-token" --json)
+SEND_UNAUTH=$("$SAKER" send GET "$API_URL/api/auth/bearer" --bearer "bad-token" --json)
 assert_contains "$SEND_UNAUTH" '"status": 401' "Invalid Bearer token returns 401"
 
 echo "==> [4/17] Nested Folders Collection Runner (Auth, CRUD, Boa JS Chaining, GraphQL, Cookies, Multipart & Binary)"
@@ -119,7 +119,7 @@ secret = false
 EOF
 
 UPLOAD_FILE="$WORK_TMP/sample-upload.bin"
-printf "KESTREL-DOCKER-BINARY-PAYLOAD-2026\n" >"$UPLOAD_FILE"
+printf "SAKER-DOCKER-BINARY-PAYLOAD-2026\n" >"$UPLOAD_FILE"
 if command -v shasum >/dev/null 2>&1; then
   EXPECTED_SHA=$(shasum -a 256 "$UPLOAD_FILE" | awk '{print $1}')
 else
@@ -183,7 +183,7 @@ url = "{{base_url}}/api/auth/basic"
 [http.auth]
 type = "basic"
 username = "admin"
-password = "kestrel-pass"
+password = "saker-pass"
 [http.body]
 type = "none"
 
@@ -269,7 +269,7 @@ url = "{{base_url}}/api/auth/bearer"
 [http.auth]
 type = "o_auth2_client_credentials"
 token_url = "{{base_url}}/oauth/token"
-client_id = "kestrel-svc"
+client_id = "saker-svc"
 client_secret = "{{oauth_client_secret}}"
 scope = "items:read"
 [http.body]
@@ -508,7 +508,7 @@ value = "docker"
 enabled = true
 [[http.body.fields]]
 key = "tool"
-value = "kestrel"
+value = "saker"
 enabled = true
 
 [[assertions]]
@@ -519,7 +519,7 @@ expected = 200
 target = "json_path"
 path = "$.fields.tool"
 operator = "eq"
-expected = "kestrel"
+expected = "saker"
 EOF
 
 cat >"$WS/collections/proj1/uploads/02-multipart.toml" <<EOF
@@ -585,14 +585,14 @@ expected = "$EXPECTED_SHA"
 EOF
 
 JUNIT_OUT="$WORK_TMP/junit-report.xml"
-RUN_OUT=$("$KESTREL" run proj1 -w "$WS" -e docker --vault-password "$VAULT_PASS" --junit "$JUNIT_OUT" --json)
+RUN_OUT=$("$SAKER" run proj1 -w "$WS" -e docker --vault-password "$VAULT_PASS" --junit "$JUNIT_OUT" --json)
 assert_contains "$RUN_OUT" '"passed": true' "15-request nested folder collection passed 100%"
 assert_contains "$RUN_OUT" '"total_requests": 15' "All 15 nested-folder requests executed"
 assert_contains "$RUN_OUT" '"failed_requests": 0' "Zero failed requests in collection run"
-assert_not_contains "$RUN_OUT" "kestrel-secret-token-2026" "Vault secret redacted from runner JSON output"
+assert_not_contains "$RUN_OUT" "saker-secret-token-2026" "Vault secret redacted from runner JSON output"
 JUNIT_CONTENT=$(cat "$JUNIT_OUT")
 assert_contains "$JUNIT_CONTENT" 'tests="15" failures="0"' "JUnit XML report generated with 15 tests, 0 failures"
-assert_not_contains "$JUNIT_CONTENT" "kestrel-secret-token-2026" "Vault secret never appears in JUnit XML"
+assert_not_contains "$JUNIT_CONTENT" "saker-secret-token-2026" "Vault secret never appears in JUnit XML"
 
 echo "==> [5/17] Data-Driven CSV Runner"
 mkdir -p "$WS/collections/csv-suite"
@@ -621,36 +621,36 @@ Alpha,10
 Beta,20
 Gamma,30
 EOF
-CSV_OUT=$("$KESTREL" run csv-suite -w "$WS" -e docker --data "$WORK_TMP/rows.csv" --json)
+CSV_OUT=$("$SAKER" run csv-suite -w "$WS" -e docker --data "$WORK_TMP/rows.csv" --json)
 assert_contains "$CSV_OUT" '"iterations": 3' "CSV data-driven runner executed 3 iterations"
 assert_contains "$CSV_OUT" '"passed_requests": 3' "All 3 CSV iterations passed"
 
 echo "==> [6/17] OpenAPI 3.0 Import directly from Docker Service"
 curl -sS --noproxy '*' "$API_URL/openapi.json" >"$WORK_TMP/openapi.json"
-"$KESTREL" import openapi "$WORK_TMP/openapi.json" -w "$WS" >/dev/null
-OAPI_RUN=$("$KESTREL" run kestrel-docker-e2e-api -w "$WS" --json)
+"$SAKER" import openapi "$WORK_TMP/openapi.json" -w "$WS" >/dev/null
+OAPI_RUN=$("$SAKER" run saker-docker-e2e-api -w "$WS" --json)
 assert_contains "$OAPI_RUN" '"passed": true' "Imported OpenAPI 3.0 collection executed cleanly"
 
 echo "==> [7/17] cURL Import & Execution"
-"$KESTREL" import curl "curl -X POST '$API_URL/api/items' -H 'Content-Type: application/json' -d '{\"name\":\"From cURL\",\"price\":88}'" -w "$WS" --collection curl-imported >/dev/null
-CURL_RUN=$("$KESTREL" run curl-imported -w "$WS" --json)
+"$SAKER" import curl "curl -X POST '$API_URL/api/items' -H 'Content-Type: application/json' -d '{\"name\":\"From cURL\",\"price\":88}'" -w "$WS" --collection curl-imported >/dev/null
+CURL_RUN=$("$SAKER" run curl-imported -w "$WS" --json)
 assert_contains "$CURL_RUN" '"passed": true' "Imported cURL request executed cleanly"
 
 echo "==> [8/17] Postman v2.1 Export -> Re-Import Roundtrip"
-"$KESTREL" export proj1 -w "$WS" -o "$WORK_TMP/proj1.postman.json" >/dev/null
+"$SAKER" export proj1 -w "$WS" -o "$WORK_TMP/proj1.postman.json" >/dev/null
 WS2="$WORK_TMP/ws-roundtrip"
-"$KESTREL" init "$WS2" --name "Roundtrip Workspace" >/dev/null
-"$KESTREL" import postman "$WORK_TMP/proj1.postman.json" -w "$WS2" >/dev/null
+"$SAKER" init "$WS2" --name "Roundtrip Workspace" >/dev/null
+"$SAKER" import postman "$WORK_TMP/proj1.postman.json" -w "$WS2" >/dev/null
 COUNT_RT=$(find "$WS2/collections" -name "*.toml" ! -name "collection.toml" | wc -l | tr -d ' ')
 [[ "$COUNT_RT" -eq 15 ]] || fail "Expected 15 roundtripped requests, got $COUNT_RT"
 pass "Postman v2.1 export -> re-import preserved all 15 requests"
 
 echo "==> [9/17] Live OAuth 2.0 Authorization Code + PKCE (S256) against Docker IdP"
 PKCE_LOG="$WORK_TMP/pkce.log"
-"$KESTREL" oauth-pkce \
+"$SAKER" oauth-pkce \
   --auth-url "$API_URL/oauth/authorize" \
   --token-url "$API_URL/oauth/token" \
-  --client-id "kestrel-desktop" \
+  --client-id "saker-desktop" \
   --scope "openid profile" \
   --port 18914 >"$PKCE_LOG" 2>&1 &
 PKCE_PID=$!
@@ -671,7 +671,7 @@ PKCE_OUT=$(cat "$PKCE_LOG")
 assert_contains "$PKCE_OUT" "oauth_access_pkce_s256_verified" "OAuth 2.0 PKCE S256 token exchange verified against Docker IdP"
 
 echo "==> [10/17] Native Rust Load Tester (HDR Histogram) against Docker"
-LOAD_OUT=$("$KESTREL" load "$API_URL/api/health" -c 12 -n 120 --json)
+LOAD_OUT=$("$SAKER" load "$API_URL/api/health" -c 12 -n 120 --json)
 assert_contains "$LOAD_OUT" '"total_requests": 120' "Load tester dispatched 120 requests"
 assert_contains "$LOAD_OUT" '"successful_requests": 120' "Load tester achieved 120/120 success"
 assert_contains "$LOAD_OUT" '"failed_requests": 0' "Load tester achieved 0% errors"
@@ -679,7 +679,7 @@ assert_contains "$LOAD_OUT" '"p99_ms":' "HDR Histogram latency percentiles compu
 
 echo "==> [11/17] Live WebSocket against Docker RFC 6455 Server"
 WS_LOG="$WORK_TMP/ws.log"
-"$KESTREL" ws "ws://127.0.0.1:18080/ws" -m "hello-docker-ws" >"$WS_LOG" 2>&1 &
+"$SAKER" ws "ws://127.0.0.1:18080/ws" -m "hello-docker-ws" >"$WS_LOG" 2>&1 &
 WS_PID=$!
 sleep 0.8
 kill "$WS_PID" 2>/dev/null || true
@@ -690,7 +690,7 @@ assert_contains "$WS_OUT" "hello-docker-ws" "WebSocket received echoed frame fro
 
 echo "==> [12/17] Live Server-Sent Events (SSE) against Docker"
 SSE_LOG="$WORK_TMP/sse.log"
-"$KESTREL" sse "$API_URL/events" --last-event-id 1 >"$SSE_LOG" 2>&1 &
+"$SAKER" sse "$API_URL/events" --last-event-id 1 >"$SSE_LOG" 2>&1 &
 SSE_PID=$!
 sleep 0.8
 kill "$SSE_PID" 2>/dev/null || true
@@ -700,27 +700,27 @@ assert_contains "$SSE_OUT" '"seq":2' "SSE honored Last-Event-ID=1 and streamed s
 assert_contains "$SSE_OUT" '"seq":4' "SSE streamed all events from Docker"
 
 echo "==> [13/17] Dynamic gRPC Server Reflection (Zero .proto) + All 4 Streaming Modes against Docker"
-REFLECT_OUT=$("$KESTREL" grpc reflect --endpoint "$GRPC_URL")
-assert_contains "$REFLECT_OUT" "kestrel.e2e.EchoService" "gRPC Reflection discovered EchoService on Docker"
+REFLECT_OUT=$("$SAKER" grpc reflect --endpoint "$GRPC_URL")
+assert_contains "$REFLECT_OUT" "saker.e2e.EchoService" "gRPC Reflection discovered EchoService on Docker"
 
-GRPC_UNARY=$("$KESTREL" grpc call --endpoint "$GRPC_URL" --service kestrel.e2e.EchoService --method Echo -d '{"message":"hello-docker","count":7}')
+GRPC_UNARY=$("$SAKER" grpc call --endpoint "$GRPC_URL" --service saker.e2e.EchoService --method Echo -d '{"message":"hello-docker","count":7}')
 assert_contains "$GRPC_UNARY" "docker-grpc-unary: hello-docker" "gRPC Unary via Reflection succeeded"
 
-GRPC_SSTREAM=$("$KESTREL" grpc call --endpoint "$GRPC_URL" --service kestrel.e2e.EchoService --method ServerStream -d '{"message":"stream","count":3}')
+GRPC_SSTREAM=$("$SAKER" grpc call --endpoint "$GRPC_URL" --service saker.e2e.EchoService --method ServerStream -d '{"message":"stream","count":3}')
 assert_contains "$GRPC_SSTREAM" "stream #1" "gRPC Server Streaming received frame #1"
 assert_contains "$GRPC_SSTREAM" "stream #3" "gRPC Server Streaming received frame #3"
 
-GRPC_CSTREAM=$("$KESTREL" grpc call --endpoint "$GRPC_URL" --service kestrel.e2e.EchoService --method ClientStream --stream-msg '{"message":"a"}' --stream-msg '{"message":"b"}' --stream-msg '{"message":"c"}')
+GRPC_CSTREAM=$("$SAKER" grpc call --endpoint "$GRPC_URL" --service saker.e2e.EchoService --method ClientStream --stream-msg '{"message":"a"}' --stream-msg '{"message":"b"}' --stream-msg '{"message":"c"}')
 assert_contains "$GRPC_CSTREAM" "aggregated: a,b,c" "gRPC Client Streaming aggregated 3 frames"
 
-GRPC_BIDI=$("$KESTREL" grpc call --endpoint "$GRPC_URL" --service kestrel.e2e.EchoService --method BidiStream --stream-msg '{"message":"first"}' --stream-msg '{"message":"second"}')
+GRPC_BIDI=$("$SAKER" grpc call --endpoint "$GRPC_URL" --service saker.e2e.EchoService --method BidiStream --stream-msg '{"message":"first"}' --stream-msg '{"message":"second"}')
 assert_contains "$GRPC_BIDI" "bidi-echo: first" "gRPC Bidirectional Streaming echoed frame 1"
 assert_contains "$GRPC_BIDI" "bidi-echo: second" "gRPC Bidirectional Streaming echoed frame 2"
 
 echo "==> [14/17] Local .proto Compilation (Zero protoc) against Docker gRPC"
-INSPECT_OUT=$("$KESTREL" grpc inspect "$E2E_DIR/proto/echo.proto")
-assert_contains "$INSPECT_OUT" "kestrel.e2e.EchoService" "protox compiled local echo.proto without protoc"
-GRPC_PROTO=$("$KESTREL" grpc call --proto "$E2E_DIR/proto/echo.proto" --endpoint "$GRPC_URL" --service kestrel.e2e.EchoService --method Echo -d '{"message":"via-proto","count":2}')
+INSPECT_OUT=$("$SAKER" grpc inspect "$E2E_DIR/proto/echo.proto")
+assert_contains "$INSPECT_OUT" "saker.e2e.EchoService" "protox compiled local echo.proto without protoc"
+GRPC_PROTO=$("$SAKER" grpc call --proto "$E2E_DIR/proto/echo.proto" --endpoint "$GRPC_URL" --service saker.e2e.EchoService --method Echo -d '{"message":"via-proto","count":2}')
 assert_contains "$GRPC_PROTO" "docker-grpc-unary: via-proto" "gRPC call using local .proto succeeded"
 
 echo "==> [15/17] Local Axum Mock Server + SSTI Security Verification"
@@ -739,7 +739,7 @@ body = '{"userId":"{{param.id}}","trace":"{{$uuid}}"}'
 delay_ms = 0
 enabled = true
 EOF
-"$KESTREL" mock --config "$WORK_TMP/mock.toml" >"$WORK_TMP/mock.log" 2>&1 &
+"$SAKER" mock --config "$WORK_TMP/mock.toml" >"$WORK_TMP/mock.log" 2>&1 &
 MOCK_PID=$!
 BG_PIDS+=("$MOCK_PID")
 for _ in $(seq 1 30); do
@@ -754,10 +754,10 @@ kill "$MOCK_PID" 2>/dev/null || true
 wait "$MOCK_PID" 2>/dev/null || true
 
 echo "==> [16/17] Local HTTP Proxy Interceptor (Reverse + Forward + 508 Loop Guard)"
-"$KESTREL" proxy -p 18881 --target "$API_URL" >"$WORK_TMP/rproxy.log" 2>&1 &
+"$SAKER" proxy -p 18881 --target "$API_URL" >"$WORK_TMP/rproxy.log" 2>&1 &
 RPROXY_PID=$!
 BG_PIDS+=("$RPROXY_PID")
-"$KESTREL" proxy -p 18882 >"$WORK_TMP/fproxy.log" 2>&1 &
+"$SAKER" proxy -p 18882 >"$WORK_TMP/fproxy.log" 2>&1 &
 FPROXY_PID=$!
 BG_PIDS+=("$FPROXY_PID")
 for _ in $(seq 1 30); do
@@ -765,9 +765,9 @@ for _ in $(seq 1 30); do
   sleep 0.1
 done
 RPROXY_RESP=$(curl -sS --noproxy '*' "http://127.0.0.1:18881/api/health")
-assert_contains "$RPROXY_RESP" "kestrel-e2e-api" "Reverse Proxy forwarded request to Docker API"
+assert_contains "$RPROXY_RESP" "saker-e2e-api" "Reverse Proxy forwarded request to Docker API"
 FPROXY_RESP=$(curl -sS --proxy "http://127.0.0.1:18882" "$API_URL/api/health")
-assert_contains "$FPROXY_RESP" "kestrel-e2e-api" "Forward HTTP_PROXY forwarded request to Docker API"
+assert_contains "$FPROXY_RESP" "saker-e2e-api" "Forward HTTP_PROXY forwarded request to Docker API"
 LOOP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --noproxy '*' "http://127.0.0.1:18882/self-loop")
 [[ "$LOOP_STATUS" == "508" ]] || fail "Expected 508 Loop Detected on proxy self-loop, got $LOOP_STATUS"
 pass "Forward Proxy blocked infinite self-loop with HTTP 508"
@@ -776,10 +776,10 @@ echo "==> [17/17] Structural JSON Diff on Live Docker Responses"
 curl -sS --noproxy '*' "$API_URL/api/items/item-1" >"$WORK_TMP/left.json"
 curl -sS --noproxy '*' -X PATCH -H "Content-Type: application/json" -d '{"price":123}' "$API_URL/api/items/item-1" >"$WORK_TMP/right.json"
 DIFF_EXIT=0
-DIFF_OUT=$("$KESTREL" diff "$WORK_TMP/left.json" "$WORK_TMP/right.json" 2>&1) || DIFF_EXIT=$?
+DIFF_OUT=$("$SAKER" diff "$WORK_TMP/left.json" "$WORK_TMP/right.json" 2>&1) || DIFF_EXIT=$?
 [[ "$DIFF_EXIT" -ne 0 ]] || fail "Expected non-zero exit code when JSON responses differ"
 assert_contains "$DIFF_OUT" "price" "Structural JSON diff detected changed price field"
-IDENT_OUT=$("$KESTREL" diff "$WORK_TMP/left.json" "$WORK_TMP/left.json")
+IDENT_OUT=$("$SAKER" diff "$WORK_TMP/left.json" "$WORK_TMP/left.json")
 assert_contains "$IDENT_OUT" "identical" "Structural JSON diff reports identical responses with exit 0"
 
 echo ""

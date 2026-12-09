@@ -168,7 +168,7 @@ export const PM_SCRIPT_COMPLETIONS: readonly CompletionItemSpec[] = [
 ];
 
 /**
- * Collects all available template variables obeying Kestrel precedence:
+ * Collects all available template variables obeying Saker precedence:
  * environment > collection > global > vault secrets > dynamic ($uuid, etc.)
  * Vault secrets are always masked and never expose plaintext in UI suggestions.
  */
@@ -298,7 +298,7 @@ export function buildVariableCompletions(
         type: item.isSecret ? "constant" : item.scope === "dynamic" ? "function" : "variable",
         detail: item.detail,
         info: item.isSecret
-          ? "Value stored encrypted in .kestrel.vault and redacted from logs."
+          ? "Value stored encrypted in .saker.vault and redacted from logs."
           : `Resolved preview: ${item.value}`,
       });
     }
@@ -363,7 +363,7 @@ export function interpolatePreview(
 }
 
 /**
- * Validates JSON payloads while allowing Kestrel `{{variable}}` placeholders
+ * Validates JSON payloads while allowing Saker `{{variable}}` placeholders
  * both inside strings (`"{{base_url}}"`) and as standalone JSON values (`{{count}}`).
  */
 export function validateTemplateJson(raw: string): { valid: boolean; error?: string } {

@@ -21,7 +21,7 @@ content = """
   "customerEmail": "{{$randomEmail}}",
   "region": "{{store_region}}",
   "items": [
-    { "sku": "KESTREL-PRO", "qty": 1 }
+    { "sku": "SAKER-PRO", "qty": 1 }
   ]
 }
 """

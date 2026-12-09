@@ -1,0 +1,16 @@
+[package]
+name = "saker-import"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Import/export adapters for Postman v2.1 collections & environments, OpenAPI 3.x specs, cURL commands, and multi-language code generation."
+
+[dependencies]
+indexmap.workspace = true
+saker-core.workspace = true
+saker-storage.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+url.workspace = true
+uuid.workspace = true

@@ -1,7 +1,7 @@
 version = 1
 id = "col-demo-api"
 name = "Demo Store API"
-description = "Sample REST + GraphQL endpoints pointing to Kestrel's built-in local Mock Server."
+description = "Sample REST + GraphQL endpoints pointing to Saker's built-in local Mock Server."
 slug = "demo-store"
 
 [auth]

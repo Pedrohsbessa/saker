@@ -13,4 +13,4 @@ key = "api_token"
 value = ""
 enabled = true
 secret = true
-description = "Stored locally inside encrypted .kestrel.vault"
+description = "Stored locally inside encrypted .saker.vault"

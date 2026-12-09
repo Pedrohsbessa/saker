@@ -1,33 +1,33 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/kestrel-core",
-    "crates/kestrel-storage",
-    "crates/kestrel-script",
-    "crates/kestrel-http",
-    "crates/kestrel-realtime",
-    "crates/kestrel-grpc",
-    "crates/kestrel-import",
-    "crates/kestrel-runner",
-    "crates/kestrel-cli",
+    "crates/saker-core",
+    "crates/saker-storage",
+    "crates/saker-script",
+    "crates/saker-http",
+    "crates/saker-realtime",
+    "crates/saker-grpc",
+    "crates/saker-import",
+    "crates/saker-runner",
+    "crates/saker-cli",
     "apps/desktop/src-tauri",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 # Internal crates
-kestrel-core = { path = "crates/kestrel-core" }
-kestrel-storage = { path = "crates/kestrel-storage" }
-kestrel-script = { path = "crates/kestrel-script" }
-kestrel-http = { path = "crates/kestrel-http" }
-kestrel-realtime = { path = "crates/kestrel-realtime" }
-kestrel-grpc = { path = "crates/kestrel-grpc" }
-kestrel-import = { path = "crates/kestrel-import" }
-kestrel-runner = { path = "crates/kestrel-runner" }
+saker-core = { path = "crates/saker-core" }
+saker-storage = { path = "crates/saker-storage" }
+saker-script = { path = "crates/saker-script" }
+saker-http = { path = "crates/saker-http" }
+saker-realtime = { path = "crates/saker-realtime" }
+saker-grpc = { path = "crates/saker-grpc" }
+saker-import = { path = "crates/saker-import" }
+saker-runner = { path = "crates/saker-runner" }
 
 # Async & Runtime
 tokio = { version = "1.43", features = ["full"] }

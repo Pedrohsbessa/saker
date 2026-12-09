@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
 import { clampInt, formatIpcError, generateId } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type {
   CapturedExchange,
   HttpMethod,
@@ -61,8 +61,8 @@ export function ProxyInterceptorPanel({
   }, [workspace.collections, saveColSlug]);
 
   useEffect(() => {
-    void kestrelIpc.proxyStatus().then(setStatus).catch(() => {});
-    void kestrelIpc.proxyListCaptures().then(setCaptures).catch(() => {});
+    void sakerIpc.proxyStatus().then(setStatus).catch(() => {});
+    void sakerIpc.proxyListCaptures().then(setCaptures).catch(() => {});
     return () => {
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
     };
@@ -71,7 +71,7 @@ export function ProxyInterceptorPanel({
   const onProxyCapture = useCallback((cap: CapturedExchange) => {
     setCaptures((prev) => [cap, ...prev].slice(0, 500));
   }, []);
-  useTauriEvent(kestrelIpc.onProxyCapture, onProxyCapture);
+  useTauriEvent(sakerIpc.onProxyCapture, onProxyCapture);
 
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -93,10 +93,10 @@ export function ProxyInterceptorPanel({
     setErr(null);
     try {
       if (status.running) {
-        const s = await kestrelIpc.proxyStop();
+        const s = await sakerIpc.proxyStop();
         setStatus(s);
       } else {
-        const s = await kestrelIpc.proxyStart({
+        const s = await sakerIpc.proxyStart({
           host: "127.0.0.1",
           port: clampInt(port, 1024, 65535, 8888),
           target_base_url: targetBaseUrl.trim() ? targetBaseUrl.trim() : null,
@@ -111,7 +111,7 @@ export function ProxyInterceptorPanel({
   const clearAll = async () => {
     setErr(null);
     try {
-      await kestrelIpc.proxyClearCaptures();
+      await sakerIpc.proxyClearCaptures();
       setCaptures([]);
       setSelectedId(null);
     } catch (e) {
@@ -122,7 +122,7 @@ export function ProxyInterceptorPanel({
   const saveSelectedToCollection = async (cap: CapturedExchange) => {
     setErr(null);
     try {
-      const ws = await kestrelIpc.proxySaveCapture(cap, effectiveSaveCol || "captured");
+      const ws = await sakerIpc.proxySaveCapture(cap, effectiveSaveCol || "captured");
       onWorkspaceUpdated(ws);
       setNotice(`Saved '${cap.method} ${cap.url}' to collection '${effectiveSaveCol}'`);
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);

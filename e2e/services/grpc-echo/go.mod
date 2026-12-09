@@ -1,4 +1,4 @@
-module kestrel-e2e-grpc
+module saker-e2e-grpc
 
 go 1.24
 

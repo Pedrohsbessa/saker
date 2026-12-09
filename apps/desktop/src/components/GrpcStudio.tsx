@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
 import { formatIpcError, formatTimeSafe } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type { GrpcResponseData, GrpcServiceInfo, GrpcStreamEvent } from "../lib/types";
 import { CodeEditor } from "./CodeEditor";
 import { Button, Input, MethodBadge } from "./ui/primitives";
@@ -31,7 +31,7 @@ export function GrpcStudio() {
       setStreamSessionId((cur) => (cur === ev.session_id ? null : cur));
     }
   }, []);
-  useTauriEvent(kestrelIpc.onGrpcEvent, onGrpcEvent);
+  useTauriEvent(sakerIpc.onGrpcEvent, onGrpcEvent);
 
   const populateServices = (svcs: GrpcServiceInfo[]) => {
     setServices(svcs);
@@ -50,8 +50,8 @@ export function GrpcStudio() {
     try {
       const svcs =
         schemaSource === "reflection"
-          ? await kestrelIpc.grpcReflect(endpoint, [])
-          : await kestrelIpc.grpcInspectProto(protoFile, []);
+          ? await sakerIpc.grpcReflect(endpoint, [])
+          : await sakerIpc.grpcInspectProto(protoFile, []);
       populateServices(svcs);
     } catch (e) {
       setError(formatIpcError(e));
@@ -63,13 +63,13 @@ export function GrpcStudio() {
   const browseProtoFile = async () => {
     setError(null);
     try {
-      const chosen = await kestrelIpc.pickFile("Select Protobuf (.proto) File", [
+      const chosen = await sakerIpc.pickFile("Select Protobuf (.proto) File", [
         { name: "Protobuf Schema", extensions: ["proto"] },
       ]);
       if (!chosen) return;
       setProtoFile(chosen);
       setLoading(true);
-      const svcs = await kestrelIpc.grpcInspectProto(chosen, []);
+      const svcs = await sakerIpc.grpcInspectProto(chosen, []);
       populateServices(svcs);
     } catch (e) {
       setError(formatIpcError(e));
@@ -98,7 +98,7 @@ export function GrpcStudio() {
     setLoading(true);
     setError(null);
     try {
-      const resp = await kestrelIpc.grpcInvoke({
+      const resp = await sakerIpc.grpcInvoke({
         endpoint,
         service: selectedService,
         method: selectedMethod,
@@ -120,7 +120,7 @@ export function GrpcStudio() {
     setError(null);
     setStreamEvents([]);
     try {
-      const sid = await kestrelIpc.grpcStreamStart({
+      const sid = await sakerIpc.grpcStreamStart({
         endpoint,
         service: selectedService,
         method: selectedMethod,
@@ -140,7 +140,7 @@ export function GrpcStudio() {
     if (!streamSessionId) return;
     setError(null);
     try {
-      await kestrelIpc.grpcStreamSend(streamSessionId, payloadJson);
+      await sakerIpc.grpcStreamSend(streamSessionId, payloadJson);
     } catch (e) {
       setError(formatIpcError(e));
     }
@@ -150,7 +150,7 @@ export function GrpcStudio() {
     if (!streamSessionId) return;
     setError(null);
     try {
-      await kestrelIpc.grpcStreamFinish(streamSessionId);
+      await sakerIpc.grpcStreamFinish(streamSessionId);
     } catch (e) {
       setError(formatIpcError(e));
     }
@@ -160,7 +160,7 @@ export function GrpcStudio() {
     if (!streamSessionId) return;
     setError(null);
     try {
-      await kestrelIpc.grpcStreamCancel(streamSessionId);
+      await sakerIpc.grpcStreamCancel(streamSessionId);
     } catch (e) {
       setError(formatIpcError(e));
     } finally {

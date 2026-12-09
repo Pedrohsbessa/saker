@@ -3,11 +3,11 @@
 **/*.rs.bk
 .cargo-home/
 
-# Kestrel Local Secrets & Runtime Data (NEVER commit secrets!)
-*.kestrel.vault
-.kestrel.vault
-.kestrel/history.jsonl
-.kestrel/cache/
+# Saker Local Secrets & Runtime Data (NEVER commit secrets!)
+*.saker.vault
+.saker.vault
+.saker/history.jsonl
+.saker/cache/
 .env
 .env.local
 

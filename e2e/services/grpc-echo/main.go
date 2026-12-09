@@ -106,7 +106,7 @@ func registerDynamicSchema() (protoreflect.MessageDescriptor, protoreflect.Messa
 	fdp := &descriptorpb.FileDescriptorProto{
 		Syntax:  proto.String("proto3"),
 		Name:    proto.String("echo.proto"),
-		Package: proto.String("kestrel.e2e"),
+		Package: proto.String("saker.e2e"),
 		MessageType: []*descriptorpb.DescriptorProto{
 			{
 				Name: proto.String("EchoRequest"),
@@ -153,25 +153,25 @@ func registerDynamicSchema() (protoreflect.MessageDescriptor, protoreflect.Messa
 				Method: []*descriptorpb.MethodDescriptorProto{
 					{
 						Name:       proto.String("Echo"),
-						InputType:  proto.String(".kestrel.e2e.EchoRequest"),
-						OutputType: proto.String(".kestrel.e2e.EchoReply"),
+						InputType:  proto.String(".saker.e2e.EchoRequest"),
+						OutputType: proto.String(".saker.e2e.EchoReply"),
 					},
 					{
 						Name:            proto.String("ServerStream"),
-						InputType:       proto.String(".kestrel.e2e.EchoRequest"),
-						OutputType:      proto.String(".kestrel.e2e.EchoReply"),
+						InputType:       proto.String(".saker.e2e.EchoRequest"),
+						OutputType:      proto.String(".saker.e2e.EchoReply"),
 						ServerStreaming: proto.Bool(true),
 					},
 					{
 						Name:            proto.String("ClientStream"),
-						InputType:       proto.String(".kestrel.e2e.EchoRequest"),
-						OutputType:      proto.String(".kestrel.e2e.EchoReply"),
+						InputType:       proto.String(".saker.e2e.EchoRequest"),
+						OutputType:      proto.String(".saker.e2e.EchoReply"),
 						ClientStreaming: proto.Bool(true),
 					},
 					{
 						Name:            proto.String("BidiStream"),
-						InputType:       proto.String(".kestrel.e2e.EchoRequest"),
-						OutputType:      proto.String(".kestrel.e2e.EchoReply"),
+						InputType:       proto.String(".saker.e2e.EchoRequest"),
+						OutputType:      proto.String(".saker.e2e.EchoReply"),
 						ClientStreaming: proto.Bool(true),
 						ServerStreaming: proto.Bool(true),
 					},
@@ -199,7 +199,7 @@ func main() {
 	impl := &echoServiceImpl{reqDesc: reqDesc, replyDesc: replyDesc}
 
 	svcDesc := grpc.ServiceDesc{
-		ServiceName: "kestrel.e2e.EchoService",
+		ServiceName: "saker.e2e.EchoService",
 		HandlerType: (*echoServer)(nil),
 		Methods: []grpc.MethodDesc{
 			{
@@ -212,7 +212,7 @@ func main() {
 					if interceptor == nil {
 						return srv.(echoServer).Echo(ctx, in)
 					}
-					info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/kestrel.e2e.EchoService/Echo"}
+					info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/saker.e2e.EchoService/Echo"}
 					return interceptor(ctx, in, info, func(ctx context.Context, req any) (any, error) {
 						return srv.(echoServer).Echo(ctx, req.(*dynamicpb.Message))
 					})
@@ -263,7 +263,7 @@ func main() {
 	server.RegisterService(&svcDesc, impl)
 	reflection.Register(server)
 
-	log.Printf("kestrel-e2e-grpc (Reflection v1+v1alpha + 4 streaming modes) listening on :%s", port)
+	log.Printf("saker-e2e-grpc (Reflection v1+v1alpha + 4 streaming modes) listening on :%s", port)
 	if err := server.Serve(lis); err != nil {
 		log.Fatal(err)
 	}

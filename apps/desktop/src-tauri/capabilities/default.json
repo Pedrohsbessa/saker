@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for the Kestrel main studio window",
+  "description": "Default capability for the Saker main studio window",
   "windows": ["main"],
   "permissions": [
     "core:event:default",

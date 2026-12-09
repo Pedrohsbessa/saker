@@ -3,7 +3,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
 import { clampInt, formatIpcError } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type {
   CollectionRunSummary,
   HttpMethod,
@@ -53,7 +53,7 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
   const onRunnerStep = useCallback((step: RequestRunResult) => {
     setLiveSteps((prev) => [...prev, step]);
   }, []);
-  useTauriEvent(kestrelIpc.onRunnerStep, onRunnerStep);
+  useTauriEvent(sakerIpc.onRunnerStep, onRunnerStep);
 
   const runCollection = async () => {
     if (!effectiveSlug) return;
@@ -62,7 +62,7 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
     setSummary(null);
     setRunnerErr(null);
     try {
-      const res = await kestrelIpc.runnerExecute({
+      const res = await sakerIpc.runnerExecute({
         collection_slug: effectiveSlug,
         environment_name: workspace.manifest.active_environment ?? null,
         options: {
@@ -86,7 +86,7 @@ export function RunnerAndLoadPanel({ workspace }: { workspace: Workspace }) {
     setLoadErr(null);
     setLoadSummary(null);
     try {
-      const res = await kestrelIpc.loadTestRun({
+      const res = await sakerIpc.loadTestRun({
         request: {
           method: loadMethod,
           url: loadUrl,

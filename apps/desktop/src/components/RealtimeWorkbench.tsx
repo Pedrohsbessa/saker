@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { cn } from "../lib/cn";
 import { formatIpcError, formatTimeSafe, generateId } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type { SseEvent, WsEvent } from "../lib/types";
 import type { VariableSuggestion } from "../lib/variableSuggestions";
 import { CodeEditor } from "./CodeEditor";
@@ -19,7 +19,7 @@ export function RealtimeWorkbench({
 }) {
   const [wsUrl, setWsUrl] = useState("wss://echo.websocket.events");
   const [wsSessionId, setWsSessionId] = useState<string | null>(null);
-  const [wsDraft, setWsDraft] = useState('{"type":"ping","client":"kestrel"}');
+  const [wsDraft, setWsDraft] = useState('{"type":"ping","client":"saker"}');
   const [wsEvents, setWsEvents] = useState<KeyedWsEvent[]>([]);
   const [wsError, setWsError] = useState<string | null>(null);
 
@@ -36,13 +36,13 @@ export function RealtimeWorkbench({
     setSseEvents((prev) => [{ ...ev, _key: generateId("sse") }, ...prev].slice(0, 200));
   }, []);
 
-  useTauriEvent(kestrelIpc.onWsEvent, onWsEvent);
-  useTauriEvent(kestrelIpc.onSseEvent, onSseEvent);
+  useTauriEvent(sakerIpc.onWsEvent, onWsEvent);
+  useTauriEvent(sakerIpc.onSseEvent, onSseEvent);
 
   const connectWs = async () => {
     setWsError(null);
     try {
-      const sid = await kestrelIpc.wsConnect({
+      const sid = await sakerIpc.wsConnect({
         url: wsUrl,
         headers: [],
         subprotocols: [],
@@ -57,7 +57,7 @@ export function RealtimeWorkbench({
     if (!wsSessionId) return;
     setWsError(null);
     try {
-      await kestrelIpc.wsDisconnect(wsSessionId);
+      await sakerIpc.wsDisconnect(wsSessionId);
     } catch (e) {
       setWsError(formatIpcError(e));
     } finally {
@@ -69,7 +69,7 @@ export function RealtimeWorkbench({
     if (!wsSessionId || !wsDraft.trim()) return;
     setWsError(null);
     try {
-      await kestrelIpc.wsSend(wsSessionId, wsDraft);
+      await sakerIpc.wsSend(wsSessionId, wsDraft);
     } catch (e) {
       setWsError(formatIpcError(e));
     }
@@ -78,7 +78,7 @@ export function RealtimeWorkbench({
   const connectSse = async () => {
     setSseError(null);
     try {
-      const sid = await kestrelIpc.sseConnect({ url: sseUrl, headers: [] });
+      const sid = await sakerIpc.sseConnect({ url: sseUrl, headers: [] });
       setSseSessionId(sid);
     } catch (e) {
       setSseError(formatIpcError(e));
@@ -89,7 +89,7 @@ export function RealtimeWorkbench({
     if (!sseSessionId) return;
     setSseError(null);
     try {
-      await kestrelIpc.sseDisconnect(sseSessionId);
+      await sakerIpc.sseDisconnect(sseSessionId);
     } catch (e) {
       setSseError(formatIpcError(e));
     } finally {

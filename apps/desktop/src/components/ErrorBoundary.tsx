@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       error,
       componentStack: info.componentStack ?? null,
     });
-    console.error("[Kestrel ErrorBoundary]", error, info.componentStack);
+    console.error("[Saker ErrorBoundary]", error, info.componentStack);
   }
 
   handleReload = () => {
@@ -55,7 +55,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
             <div className="space-y-1 min-w-0">
               <h1 className="font-display text-base font-semibold text-fg-primary">
-                Kestrel Studio encountered a rendering error
+                Saker Studio encountered a rendering error
               </h1>
               <p className="text-xs text-fg-secondary">
                 The UI recovered safely instead of closing. You can reload the studio or inspect the
@@ -86,7 +86,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </Button>
             <Button variant="primary" size="md" onClick={this.handleReload}>
               <RotateCcw className="h-3.5 w-3.5" />
-              Reload Kestrel Studio
+              Reload Saker Studio
             </Button>
           </div>
         </div>

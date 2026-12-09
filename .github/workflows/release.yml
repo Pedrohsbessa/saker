@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v0.1.0)"
+        description: "Release tag name (e.g. v0.2.0)"
         required: true
-        default: "v0.1.0"
+        default: "v0.2.0"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -88,9 +88,9 @@ jobs:
             gh release create "$RELEASE_TAG" \
               --repo "${{ github.repository }}" \
               --draft \
-              --title "Kestrel ${RELEASE_TAG}" \
+              --title "Saker ${RELEASE_TAG}" \
               --notes-file - <<'EOF'
-          ## Kestrel — Local-First, Git-Friendly API Studio in Rust
+          ## Saker — Local-First, Git-Friendly API Studio in Rust
 
           ### Desktop Installers
           - **macOS (Apple Silicon M1–M4)**: download `*_aarch64.dmg`
@@ -98,11 +98,11 @@ jobs:
           - **Windows (64-bit)**: download `*_x64-setup.exe` (NSIS) or `*_x64_en-US.msi`
           - **Linux (x64)**: download `*.AppImage`, `*.deb` (Ubuntu/Debian), or `*.rpm` (Fedora/RHEL)
 
-          ### Native CLI (`kestrel`)
+          ### Native CLI (`saker`)
           - Standalone binaries for macOS (ARM64/x64), Linux (x64), and Windows (x64) are attached below with `SHA256SUMS.txt`.
 
           > **Unsigned community builds**:
-          > - **macOS**: right-click `Kestrel.app` → **Open**, or run `xattr -cr /Applications/Kestrel.app`.
+          > - **macOS**: right-click `Saker.app` → **Open**, or run `xattr -cr /Applications/Saker.app`.
           > - **Windows**: click **More info → Run anyway** in SmartScreen.
           EOF
           fi
@@ -221,19 +221,19 @@ jobs:
         include:
           - platform: macos-latest
             target: aarch64-apple-darwin
-            asset: kestrel-cli-macos-arm64
+            asset: saker-cli-macos-arm64
             archive: tar.gz
           - platform: macos-latest
             target: x86_64-apple-darwin
-            asset: kestrel-cli-macos-x64
+            asset: saker-cli-macos-x64
             archive: tar.gz
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            asset: kestrel-cli-linux-x64
+            asset: saker-cli-linux-x64
             archive: tar.gz
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
-            asset: kestrel-cli-windows-x64
+            asset: saker-cli-windows-x64
             archive: zip
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 25
@@ -248,24 +248,24 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
 
-      - name: Build release kestrel CLI
-        run: cargo build --release -p kestrel-cli --target ${{ matrix.target }}
+      - name: Build release saker CLI
+        run: cargo build --release -p saker-cli --target ${{ matrix.target }}
 
       - name: Package CLI (Unix)
         if: matrix.archive == 'tar.gz'
         shell: bash
         run: |
           mkdir -p dist-cli
-          cp "target/${{ matrix.target }}/release/kestrel" dist-cli/kestrel
-          tar -czf "${{ matrix.asset }}.tar.gz" -C dist-cli kestrel
+          cp "target/${{ matrix.target }}/release/saker" dist-cli/saker
+          tar -czf "${{ matrix.asset }}.tar.gz" -C dist-cli saker
 
       - name: Package CLI (Windows)
         if: matrix.archive == 'zip'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-cli | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/kestrel.exe" dist-cli/kestrel.exe
-          Compress-Archive -Path dist-cli/kestrel.exe -DestinationPath "${{ matrix.asset }}.zip"
+          Copy-Item "target/${{ matrix.target }}/release/saker.exe" dist-cli/saker.exe
+          Compress-Archive -Path dist-cli/saker.exe -DestinationPath "${{ matrix.asset }}.zip"
 
       - name: Upload CLI binary to GitHub Release
         shell: bash

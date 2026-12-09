@@ -15,7 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import kestrelMark from "./assets/kestrel-mark.png";
+import sakerMark from "./assets/saker-mark.png";
 import { CommandPalette, type CommandItem } from "./components/CommandPalette";
 import { EnvironmentModal } from "./components/EnvironmentModal";
 import { GrpcStudio } from "./components/GrpcStudio";
@@ -34,7 +34,7 @@ import { formatIpcError, generateId } from "./lib/formatError";
 import {
   createStarterWorkspace,
   isTauriRuntime,
-  kestrelIpc,
+  sakerIpc,
   normalizeWorkspace,
 } from "./lib/ipc";
 import {
@@ -158,19 +158,19 @@ export function App() {
 
   useEffect(() => {
     if (isTauriRuntime()) {
-      void kestrelIpc
+      void sakerIpc
         .workspaceOpenDefault()
         .then(async (rawWs) => {
           const ws = normalizeWorkspace(rawWs);
           setWorkspace(ws);
           resetTabsForWorkspace(ws, dispatchTabs);
           try {
-            setVaultStatus(await kestrelIpc.vaultStatus());
+            setVaultStatus(await sakerIpc.vaultStatus());
           } catch (e) {
             showToast(`Vault status error: ${formatIpcError(e)}`);
           }
           try {
-            setHistory(await kestrelIpc.historyList(40));
+            setHistory(await sakerIpc.historyList(40));
           } catch {
             // history file may not exist yet
           }
@@ -179,8 +179,8 @@ export function App() {
           showToast(`Failed loading workspace: ${formatIpcError(e)}`);
         });
     } else {
-      void kestrelIpc.vaultStatus().then(setVaultStatus).catch(() => {});
-      void kestrelIpc.historyList(40).then(setHistory).catch(() => {});
+      void sakerIpc.vaultStatus().then(setVaultStatus).catch(() => {});
+      void sakerIpc.historyList(40).then(setHistory).catch(() => {});
     }
   }, [showToast]);
 
@@ -224,7 +224,7 @@ export function App() {
       }
       try {
         const ws = normalizeWorkspace(
-          await kestrelIpc.saveRequest(targetTab.collectionSlug, targetTab.request)
+          await sakerIpc.saveRequest(targetTab.collectionSlug, targetTab.request)
         );
         setWorkspace(ws);
         dispatchTabs({ type: "MARK_SAVED", tabId: targetTab.tabId });
@@ -305,19 +305,19 @@ export function App() {
 
   const openWorkspaceFromFinder = useCallback(async () => {
     try {
-      const selectedPath = await kestrelIpc.pickDirectory("Open Kestrel Workspace Folder");
+      const selectedPath = await sakerIpc.pickDirectory("Open Saker Workspace Folder");
       if (!selectedPath) {
         if (!isTauriRuntime()) {
-          showToast("Native folder picker is available in the Kestrel Desktop app");
+          showToast("Native folder picker is available in the Saker Desktop app");
         }
         return;
       }
-      const ws = normalizeWorkspace(await kestrelIpc.workspaceOpen(selectedPath));
+      const ws = normalizeWorkspace(await sakerIpc.workspaceOpen(selectedPath));
       setWorkspace(ws);
       resetTabsForWorkspace(ws, dispatchTabs);
       try {
-        setVaultStatus(await kestrelIpc.vaultStatus());
-        setHistory(await kestrelIpc.historyList(40));
+        setVaultStatus(await sakerIpc.vaultStatus());
+        setHistory(await sakerIpc.historyList(40));
       } catch {
         // non-fatal
       }
@@ -352,7 +352,7 @@ export function App() {
         requests: [],
       };
       if (isTauriRuntime()) {
-        const ws = normalizeWorkspace(await kestrelIpc.saveCollection(col));
+        const ws = normalizeWorkspace(await sakerIpc.saveCollection(col));
         setWorkspace(ws);
       } else {
         setWorkspace((prev) => ({
@@ -369,7 +369,7 @@ export function App() {
     async (collectionSlug: string) => {
       let nextWs: Workspace;
       if (isTauriRuntime()) {
-        nextWs = normalizeWorkspace(await kestrelIpc.deleteCollection(collectionSlug));
+        nextWs = normalizeWorkspace(await sakerIpc.deleteCollection(collectionSlug));
         setWorkspace(nextWs);
       } else {
         nextWs = {
@@ -392,7 +392,7 @@ export function App() {
     async (collectionSlug: string) => {
       try {
         const json = isTauriRuntime()
-          ? await kestrelIpc.exportPostman(collectionSlug)
+          ? await sakerIpc.exportPostman(collectionSlug)
           : JSON.stringify(
               workspace.collections.find((c) => c.slug === collectionSlug) ?? {},
               null,
@@ -410,7 +410,7 @@ export function App() {
   const handleCreateFolder = useCallback(
     async (collectionSlug: string, folderPath: string) => {
       if (isTauriRuntime()) {
-        const ws = normalizeWorkspace(await kestrelIpc.createFolder(collectionSlug, folderPath));
+        const ws = normalizeWorkspace(await sakerIpc.createFolder(collectionSlug, folderPath));
         setWorkspace(ws);
       } else {
         const clean = folderPath
@@ -439,7 +439,7 @@ export function App() {
     async (collectionSlug: string, oldPath: string, newPath: string) => {
       if (isTauriRuntime()) {
         const ws = normalizeWorkspace(
-          await kestrelIpc.renameFolder(collectionSlug, oldPath, newPath)
+          await sakerIpc.renameFolder(collectionSlug, oldPath, newPath)
         );
         setWorkspace(ws);
       } else {
@@ -467,7 +467,7 @@ export function App() {
   const handleDeleteFolder = useCallback(
     async (collectionSlug: string, folderPath: string) => {
       if (isTauriRuntime()) {
-        const ws = normalizeWorkspace(await kestrelIpc.deleteFolder(collectionSlug, folderPath));
+        const ws = normalizeWorkspace(await sakerIpc.deleteFolder(collectionSlug, folderPath));
         setWorkspace(ws);
       } else {
         setWorkspace((prev) => ({
@@ -504,7 +504,7 @@ export function App() {
       try {
         if (isTauriRuntime()) {
           const ws = normalizeWorkspace(
-            await kestrelIpc.moveRequest(
+            await sakerIpc.moveRequest(
               fromCollectionSlug,
               requestId,
               toCollectionSlug,
@@ -564,7 +564,7 @@ export function App() {
       };
       if (isTauriRuntime()) {
         try {
-          const ws = normalizeWorkspace(await kestrelIpc.saveRequest(collectionSlug, copy));
+          const ws = normalizeWorkspace(await sakerIpc.saveRequest(collectionSlug, copy));
           setWorkspace(ws);
         } catch (e) {
           showToast(`Duplicate failed: ${formatIpcError(e)}`);
@@ -588,7 +588,7 @@ export function App() {
   const handleDeleteRequest = useCallback(
     async (collectionSlug: string, req: SavedRequest) => {
       if (isTauriRuntime()) {
-        const ws = normalizeWorkspace(await kestrelIpc.deleteRequest(collectionSlug, req.id));
+        const ws = normalizeWorkspace(await sakerIpc.deleteRequest(collectionSlug, req.id));
         setWorkspace(ws);
       } else {
         setWorkspace((prev) => ({
@@ -644,7 +644,7 @@ export function App() {
 
   const handleClearHistory = useCallback(async () => {
     if (isTauriRuntime()) {
-      await kestrelIpc.historyClear();
+      await sakerIpc.historyClear();
     }
     setHistory([]);
     showToast("Cleared request history");
@@ -655,7 +655,7 @@ export function App() {
       dispatchTabs({ type: "RECORD_OUTCOME", tabId, outcome });
       if (outcome.env_updates && outcome.env_updates.length > 0) {
         if (isTauriRuntime()) {
-          void kestrelIpc
+          void sakerIpc
             .workspaceOpen(workspace.root_path)
             .then((ws) => setWorkspace(normalizeWorkspace(ws)))
             .catch(() => {});
@@ -664,7 +664,7 @@ export function App() {
           `Updated ${outcome.env_updates.length} environment variable(s) via pm.environment`
         );
       }
-      void kestrelIpc.historyList(40).then(setHistory).catch(() => {});
+      void sakerIpc.historyList(40).then(setHistory).catch(() => {});
     },
     [workspace.root_path, showToast]
   );
@@ -678,7 +678,7 @@ export function App() {
       }));
       if (isTauriRuntime()) {
         try {
-          const ws = normalizeWorkspace(await kestrelIpc.setActiveEnv(envName));
+          const ws = normalizeWorkspace(await sakerIpc.setActiveEnv(envName));
           setWorkspace(ws);
         } catch (e) {
           setWorkspace((prev) => ({
@@ -866,7 +866,7 @@ export function App() {
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-canvas text-fg-primary">
       <a
-        href="#kestrel-main"
+        href="#saker-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-[6px] focus:bg-accent focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-accent-fg"
       >
         Skip to main workbench
@@ -876,7 +876,7 @@ export function App() {
       <header className="flex h-11 items-center justify-between gap-3 border-b border-border-subtle bg-surface-1 px-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src={kestrelMark}
+            src={sakerMark}
             alt=""
             aria-hidden="true"
             width={28}
@@ -884,7 +884,7 @@ export function App() {
             draggable={false}
             className="h-7 w-7 shrink-0 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
           />
-          <h1 className="font-display text-sm font-bold tracking-tight">KESTREL</h1>
+          <h1 className="font-display text-sm font-bold tracking-tight">SAKER</h1>
           <span className="hidden sm:inline rounded-[4px] border border-border-subtle bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
             LOCAL-FIRST · RUST
           </span>
@@ -950,7 +950,7 @@ export function App() {
             size="xs"
             variant={vaultStatus.unlocked ? "success" : "secondary"}
             onClick={() => setVaultOpen(true)}
-            title="Encrypted local secrets (.kestrel.vault)"
+            title="Encrypted local secrets (.saker.vault)"
           >
             {vaultStatus.unlocked ? (
               <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1039,7 +1039,7 @@ export function App() {
         />
 
         {/* Active Workbench Stage (lazy-mounted & kept alive so Mock/WS/SSE/gRPC state is preserved) */}
-        <main id="kestrel-main" className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
+        <main id="saker-main" className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
           <div className={mode === "http" ? "flex flex-1 min-h-0 flex-col overflow-hidden" : "hidden"}>
             {activeTab && (
               <>

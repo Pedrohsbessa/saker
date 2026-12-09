@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Kestrel Design System — "Technical Precision" Dark-First Tokens (WCAG 2.2 AA verified)
+ * Saker Design System — "Technical Precision" Dark-First Tokens (WCAG 2.2 AA verified)
  * Concentric radii: 10px panels -> 6px controls -> 4px badges
  * Hairline 1px borders, tabular-nums for all telemetry & latencies
  */
@@ -148,7 +148,7 @@ input:focus-visible {
 }
 
 /* CodeMirror 6 live {{variable}} token highlights (dual-theme) */
-.cm-kestrel-var-resolved {
+.cm-saker-var-resolved {
   background: var(--cm-var-resolved-bg);
   color: var(--cm-var-resolved-fg);
   border-radius: 4px;
@@ -156,7 +156,7 @@ input:focus-visible {
   border: 1px solid var(--cm-var-resolved-border);
 }
 
-.cm-kestrel-var-secret {
+.cm-saker-var-secret {
   background: var(--cm-var-secret-bg);
   color: var(--cm-var-secret-fg);
   border-radius: 4px;
@@ -164,7 +164,7 @@ input:focus-visible {
   border: 1px solid var(--cm-var-secret-border);
 }
 
-.cm-kestrel-var-unresolved {
+.cm-saker-var-unresolved {
   background: var(--cm-var-unresolved-bg);
   color: var(--cm-var-unresolved-fg);
   border-radius: 4px;

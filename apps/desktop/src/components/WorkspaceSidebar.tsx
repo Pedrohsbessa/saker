@@ -119,12 +119,12 @@ export function WorkspaceSidebar({
 
   const handleDragStart = (e: DragEvent, fromCollectionSlug: string, requestId: string) => {
     const payload: DragPayload = { fromCollectionSlug, requestId };
-    e.dataTransfer.setData("application/x-kestrel-request", JSON.stringify(payload));
+    e.dataTransfer.setData("application/x-saker-request", JSON.stringify(payload));
     e.dataTransfer.effectAllowed = "move";
   };
 
   const handleDragOver = (e: DragEvent, key: string) => {
-    if (e.dataTransfer.types.includes("application/x-kestrel-request")) {
+    if (e.dataTransfer.types.includes("application/x-saker-request")) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
       if (dropTargetKey !== key) setDropTargetKey(key);
@@ -134,7 +134,7 @@ export function WorkspaceSidebar({
   const handleDrop = (e: DragEvent, toCollectionSlug: string, toFolderPath: string | null) => {
     e.preventDefault();
     setDropTargetKey(null);
-    const raw = e.dataTransfer.getData("application/x-kestrel-request");
+    const raw = e.dataTransfer.getData("application/x-saker-request");
     if (!raw) return;
     try {
       const parsed = JSON.parse(raw) as DragPayload;
@@ -390,7 +390,7 @@ export function WorkspaceSidebar({
                 setModal({
                   kind: "confirm-delete",
                   title: "Clear execution history?",
-                  description: "Removes all recorded local request runs from .kestrel/history.jsonl.",
+                  description: "Removes all recorded local request runs from .saker/history.jsonl.",
                   confirmLabel: "Clear History",
                   onConfirm: onClearHistory,
                 })

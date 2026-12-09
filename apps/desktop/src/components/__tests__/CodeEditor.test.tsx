@@ -31,8 +31,8 @@ describe("CodeEditor (CodeMirror 6)", () => {
 
     expect(screen.getByLabelText("Request JSON body")).toBeInTheDocument();
     expect(screen.getByText("Valid JSON")).toBeInTheDocument();
-    expect(container.querySelector(".cm-kestrel-var-resolved")).not.toBeNull();
-    expect(container.querySelector(".cm-kestrel-var-unresolved")).not.toBeNull();
+    expect(container.querySelector(".cm-saker-var-resolved")).not.toBeNull();
+    expect(container.querySelector(".cm-saker-var-unresolved")).not.toBeNull();
   });
 
   it("displays syntax error diagnostic for invalid JSON", () => {

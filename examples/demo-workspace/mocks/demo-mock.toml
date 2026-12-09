@@ -10,10 +10,10 @@ path = "/api/health"
 status = 200
 delay_ms = 5
 enabled = true
-body = '{"status":"ok","service":"kestrel-mock","timestamp":"{{$isoTimestamp}}"}'
+body = '{"status":"ok","service":"saker-mock","timestamp":"{{$isoTimestamp}}"}'
 
 [routes.headers]
-X-Powered-By = "Kestrel-Mock"
+X-Powered-By = "Saker-Mock"
 
 [[routes]]
 id = "route-create-order"

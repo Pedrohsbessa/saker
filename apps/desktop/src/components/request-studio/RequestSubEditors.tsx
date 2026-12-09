@@ -1,7 +1,7 @@
 import { AlertTriangle, ExternalLink, FolderOpen, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { clampInt, formatIpcError } from "../../lib/formatError";
-import { kestrelIpc } from "../../lib/ipc";
+import { sakerIpc } from "../../lib/ipc";
 import type {
   Assertion,
   AssertionOperator,
@@ -41,7 +41,7 @@ export function AuthEditor({
   useEffect(() => {
     return () => {
       if (sessionRef.current) {
-        void kestrelIpc.oauthPkceCancel(sessionRef.current).catch(() => {});
+        void sakerIpc.oauthPkceCancel(sessionRef.current).catch(() => {});
         sessionRef.current = null;
       }
     };
@@ -94,7 +94,7 @@ export function AuthEditor({
     setPkceBusy(true);
     setPkceStatus("Starting RFC 7636 PKCE S256 loopback callback...");
     try {
-      const start = await kestrelIpc.oauthPkceStart({
+      const start = await sakerIpc.oauthPkceStart({
         auth_url: auth.auth_url,
         token_url: auth.token_url,
         client_id: auth.client_id,
@@ -110,12 +110,12 @@ export function AuthEditor({
       setPkceStatus(`Listening on ${start.redirect_uri} — authorize in your browser.`);
 
       try {
-        await kestrelIpc.openExternalUrl(start.authorization_url);
+        await sakerIpc.openExternalUrl(start.authorization_url);
       } catch {
         // User can still click the open button or copy the authorization URL below
       }
 
-      const token = await kestrelIpc.oauthPkceWait(start.session_id);
+      const token = await sakerIpc.oauthPkceWait(start.session_id);
       sessionRef.current = null;
       setPkceSessionId(null);
 
@@ -143,7 +143,7 @@ export function AuthEditor({
     if (auth.type !== "o_auth2_auth_code_pkce" || !auth.refresh_token) return;
     setPkceBusy(true);
     try {
-      const token = await kestrelIpc.oauthRefreshToken({
+      const token = await sakerIpc.oauthRefreshToken({
         tokenUrl: auth.token_url,
         clientId: auth.client_id,
         clientSecret: auth.client_secret ?? null,
@@ -371,7 +371,7 @@ export function AuthEditor({
                   setPkceSessionId(null);
                   setPkceBusy(false);
                   setPkceStatus("Cancelled OAuth2 PKCE session.");
-                  void kestrelIpc.oauthPkceCancel(sid).catch(() => {});
+                  void sakerIpc.oauthPkceCancel(sid).catch(() => {});
                 }}
               >
                 Cancel
@@ -403,7 +403,7 @@ export function AuthEditor({
                 <Button
                   size="xs"
                   variant="secondary"
-                  onClick={() => void kestrelIpc.openExternalUrl(pkceAuthUrl).catch(() => {})}
+                  onClick={() => void sakerIpc.openExternalUrl(pkceAuthUrl).catch(() => {})}
                 >
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   Open in Browser
@@ -655,7 +655,7 @@ export function BodyEditor({
                   size="xs"
                   variant="secondary"
                   onClick={async () => {
-                    const chosen = await kestrelIpc.pickFile("Attach File to Multipart Field", [
+                    const chosen = await sakerIpc.pickFile("Attach File to Multipart Field", [
                       { name: "All Files", extensions: ["*"] },
                     ]);
                     if (chosen) {
@@ -718,7 +718,7 @@ export function BodyEditor({
               size="md"
               variant="secondary"
               onClick={async () => {
-                const chosen = await kestrelIpc.pickFile("Select Binary Request Payload", [
+                const chosen = await sakerIpc.pickFile("Select Binary Request Payload", [
                   { name: "All Files", extensions: ["*"] },
                 ]);
                 if (chosen) onChange({ type: "binary", file_path: chosen });

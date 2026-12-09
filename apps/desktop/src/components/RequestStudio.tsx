@@ -12,7 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../lib/cn";
 import { formatIpcError } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type {
   CodegenTarget,
   DiffReport,
@@ -125,7 +125,7 @@ export function RequestStudio({
     setDiffReport(null);
     setDiffErr(null);
     try {
-      const outcome = await kestrelIpc.httpExecute({
+      const outcome = await sakerIpc.httpExecute({
         request,
         collection_id: collectionId,
         environment_name: activeEnvName,
@@ -142,7 +142,7 @@ export function RequestStudio({
   const handleGenerateCode = async (target: CodegenTarget) => {
     setCodegenTarget(target);
     try {
-      const snippet = await kestrelIpc.generateCode(http, target);
+      const snippet = await sakerIpc.generateCode(http, target);
       setCodegenText(snippet);
     } catch (e) {
       setCodegenText(`// Snippet generation failed: ${formatIpcError(e)}`);
@@ -153,7 +153,7 @@ export function RequestStudio({
   useEffect(() => {
     if (reqTab !== "code") return;
     let active = true;
-    void kestrelIpc
+    void sakerIpc
       .generateCode(http, codegenTarget)
       .then((snippet) => {
         if (active) setCodegenText(snippet);
@@ -170,7 +170,7 @@ export function RequestStudio({
     if (execState.status !== "success" || !previousBodyForDiff) return;
     setDiffErr(null);
     try {
-      const rep = await kestrelIpc.diffResponses(
+      const rep = await sakerIpc.diffResponses(
         previousBodyForDiff,
         execState.outcome.response.body_text
       );

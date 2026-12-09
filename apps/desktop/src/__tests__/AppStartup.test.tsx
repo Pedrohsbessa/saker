@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type { Workspace } from "../lib/types";
 
 function CrashWidget(): null {
@@ -20,11 +20,11 @@ describe("App startup & malformed IPC resilience", () => {
 
     // Exact JSON shape previously returned by Rust serde when skip_serializing_if = Vec::is_empty
     const sparseWorkspace = {
-      root_path: "/Users/test/Library/Application Support/dev.kestrel.studio/default-workspace",
+      root_path: "/Users/test/Library/Application Support/dev.saker.studio/default-workspace",
       manifest: {
         version: 1,
-        name: "My Kestrel Workspace",
-        description: "Local-first Kestrel API workspace",
+        name: "My Saker Workspace",
+        description: "Local-first Saker API workspace",
         active_environment: "local",
       },
       collections: [
@@ -69,20 +69,20 @@ describe("App startup & malformed IPC resilience", () => {
       ],
     } as unknown as Workspace;
 
-    vi.spyOn(kestrelIpc, "workspaceOpenDefault").mockResolvedValue(sparseWorkspace);
-    vi.spyOn(kestrelIpc, "vaultStatus").mockResolvedValue({
+    vi.spyOn(sakerIpc, "workspaceOpenDefault").mockResolvedValue(sparseWorkspace);
+    vi.spyOn(sakerIpc, "vaultStatus").mockResolvedValue({
       exists: false,
       unlocked: false,
       keys: [],
     });
-    vi.spyOn(kestrelIpc, "historyList").mockResolvedValue([]);
+    vi.spyOn(sakerIpc, "historyList").mockResolvedValue([]);
 
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("My Kestrel Workspace")).toBeTruthy();
+      expect(screen.getByText("My Saker Workspace")).toBeTruthy();
     });
-    expect(screen.getByText("KESTREL")).toBeTruthy();
+    expect(screen.getByText("SAKER")).toBeTruthy();
     expect(screen.getAllByText("Sample GET Request").length).toBeGreaterThan(0);
   });
 
@@ -96,9 +96,9 @@ describe("App startup & malformed IPC resilience", () => {
     );
 
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText(/Kestrel Studio encountered a rendering error/i)).toBeTruthy();
+    expect(screen.getByText(/Saker Studio encountered a rendering error/i)).toBeTruthy();
     expect(screen.getAllByText(/Simulated unexpected render failure/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Reload Kestrel Studio/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Reload Saker Studio/i })).toBeTruthy();
 
     consoleSpy.mockRestore();
   });

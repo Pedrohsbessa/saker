@@ -38,7 +38,7 @@ post_response = """
 pm.test("Service version header present", function () {
   pm.response.to.have.status(200);
   const data = pm.response.json();
-  pm.expect(data.service).to.equal("kestrel-mock");
+  pm.expect(data.service).to.equal("saker-mock");
   pm.environment.set("last_health_check", data.timestamp);
 });
 """

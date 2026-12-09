@@ -1,7 +1,7 @@
 import { FolderOpen, Lock, Plus, ShieldCheck, Trash2, Unlock, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { formatIpcError } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type { VaultStatusDto, Workspace } from "../lib/types";
 import { Dialog } from "./ui/Dialog";
 import { Button, Input } from "./ui/primitives";
@@ -28,7 +28,7 @@ export function VaultModal({
   const unlock = async () => {
     setErr(null);
     try {
-      const st = await kestrelIpc.vaultUnlock(passphrase);
+      const st = await sakerIpc.vaultUnlock(passphrase);
       setPassphrase("");
       onVaultUpdated(st);
     } catch (e) {
@@ -39,7 +39,7 @@ export function VaultModal({
   const lock = async () => {
     setErr(null);
     try {
-      const st = await kestrelIpc.vaultLock();
+      const st = await sakerIpc.vaultLock();
       onVaultUpdated(st);
     } catch (e) {
       setErr(formatIpcError(e));
@@ -50,7 +50,7 @@ export function VaultModal({
     if (!newKey.trim()) return;
     setErr(null);
     try {
-      const keys = await kestrelIpc.vaultSetSecret(newKey.trim(), newVal);
+      const keys = await sakerIpc.vaultSetSecret(newKey.trim(), newVal);
       setNewKey("");
       setNewVal("");
       onVaultUpdated({ ...vaultStatus, keys });
@@ -62,7 +62,7 @@ export function VaultModal({
   const deleteSecret = async (key: string) => {
     setErr(null);
     try {
-      const keys = await kestrelIpc.vaultDeleteSecret(key);
+      const keys = await sakerIpc.vaultDeleteSecret(key);
       onVaultUpdated({ ...vaultStatus, keys });
     } catch (e) {
       setErr(formatIpcError(e));
@@ -81,7 +81,7 @@ export function VaultModal({
         <p className="text-xs text-fg-muted leading-relaxed">
           Secrets are encrypted locally with{" "}
           <code className="font-mono text-fg-secondary">AES-256-GCM + Argon2id</code> inside{" "}
-          <code className="font-mono text-fg-secondary">.kestrel.vault</code> (gitignored) and
+          <code className="font-mono text-fg-secondary">.saker.vault</code> (gitignored) and
           automatically redacted from history and logs.
         </p>
 
@@ -200,7 +200,7 @@ export function ImportModal({
   const submit = async () => {
     setErr(null);
     try {
-      const ws = await kestrelIpc.importPayload({
+      const ws = await sakerIpc.importPayload({
         format,
         raw_content: rawContent,
         target_collection: targetCol.trim() || "imported",
@@ -220,9 +220,9 @@ export function ImportModal({
         format === "openapi"
           ? [{ name: "OpenAPI (YAML / JSON)", extensions: ["yaml", "yml", "json"] }]
           : [{ name: "JSON / Text", extensions: ["json", "txt"] }];
-      const filePath = await kestrelIpc.pickFile("Select File to Import", filters);
+      const filePath = await sakerIpc.pickFile("Select File to Import", filters);
       if (!filePath) return;
-      const ws = await kestrelIpc.importFile({
+      const ws = await sakerIpc.importFile({
         format,
         file_path: filePath,
         target_collection: targetCol.trim() || "imported",
@@ -238,7 +238,7 @@ export function ImportModal({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Import into Git-Friendly Kestrel Workspace"
+      title="Import into Git-Friendly Saker Workspace"
       icon={<Upload className="h-4 w-4 text-accent" />}
       maxWidthClass="max-w-xl"
     >

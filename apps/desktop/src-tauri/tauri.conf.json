@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kestrel",
-  "version": "0.1.0",
-  "identifier": "dev.kestrel.studio",
+  "productName": "Saker",
+  "version": "0.2.0",
+  "identifier": "dev.saker.studio",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Kestrel — Local-First API Studio",
+        "title": "Saker — Local-First API Studio",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,
@@ -30,8 +30,8 @@
     "targets": "all",
     "category": "DeveloperTool",
     "shortDescription": "Local-first, Git-friendly API Studio in Rust",
-    "longDescription": "Kestrel is a fast, local-first replacement for Postman built in Rust and Tauri v2 supporting HTTP/REST, GraphQL, WebSocket, SSE, dynamic gRPC (Server Reflection + Streaming), OAuth 2.0 PKCE, Local Mock Server, HTTP Proxy Interceptor, Load Testing, and AES-256-GCM encrypted local secrets.",
-    "copyright": "Copyright (c) Kestrel Contributors",
+    "longDescription": "Saker is a fast, local-first replacement for Postman built in Rust and Tauri v2 supporting HTTP/REST, GraphQL, WebSocket, SSE, dynamic gRPC (Server Reflection + Streaming), OAuth 2.0 PKCE, Local Mock Server, HTTP Proxy Interceptor, Load Testing, and AES-256-GCM encrypted local secrets.",
+    "copyright": "Copyright (c) Saker Contributors",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

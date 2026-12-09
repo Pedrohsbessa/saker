@@ -2,7 +2,7 @@ services:
   multi-api:
     build:
       context: ./services/multi-api
-    container_name: kestrel-e2e-api
+    container_name: saker-e2e-api
     read_only: true
     cap_drop:
       - ALL
@@ -19,7 +19,7 @@ services:
   grpc-echo:
     build:
       context: ./services/grpc-echo
-    container_name: kestrel-e2e-grpc
+    container_name: saker-e2e-grpc
     read_only: true
     cap_drop:
       - ALL

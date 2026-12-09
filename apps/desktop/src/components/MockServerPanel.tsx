@@ -2,7 +2,7 @@ import { Plus, Power, Server, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { clampInt, formatIpcError } from "../lib/formatError";
-import { kestrelIpc } from "../lib/ipc";
+import { sakerIpc } from "../lib/ipc";
 import type { MockHitLog, MockRoute, MockStatusDto } from "../lib/types";
 import { DYNAMIC_VARIABLES, type VariableSuggestion } from "../lib/variableSuggestions";
 import { CodeEditor } from "./CodeEditor";
@@ -34,8 +34,8 @@ const DEFAULT_ROUTES: MockRoute[] = [
     method: "GET",
     path: "/api/health",
     status: 200,
-    headers: { "X-Powered-By": "Kestrel-Mock" },
-    body: '{"status":"ok","service":"kestrel-mock","timestamp":"{{$isoTimestamp}}"}',
+    headers: { "X-Powered-By": "Saker-Mock" },
+    body: '{"status":"ok","service":"saker-mock","timestamp":"{{$isoTimestamp}}"}',
     delay_ms: 5,
     enabled: true,
   },
@@ -61,22 +61,22 @@ export function MockServerPanel() {
   const portId = useId();
 
   useEffect(() => {
-    void kestrelIpc.mockStatus().then(setStatus).catch(() => {});
+    void sakerIpc.mockStatus().then(setStatus).catch(() => {});
   }, []);
 
   const onMockHit = useCallback((hit: MockHitLog) => {
     setHits((prev) => [hit, ...prev].slice(0, 100));
   }, []);
-  useTauriEvent(kestrelIpc.onMockHit, onMockHit);
+  useTauriEvent(sakerIpc.onMockHit, onMockHit);
 
   const toggleServer = async () => {
     setErr(null);
     try {
       if (status.running) {
-        const s = await kestrelIpc.mockStop();
+        const s = await sakerIpc.mockStop();
         setStatus(s);
       } else {
-        const s = await kestrelIpc.mockStart({
+        const s = await sakerIpc.mockStart({
           host: "127.0.0.1",
           port: clampInt(port, 1024, 65535, 4010),
           cors: true,
